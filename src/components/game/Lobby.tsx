@@ -169,57 +169,25 @@ export function Lobby() {
           </div>
         </div>
 
-        {/* Session Score Banner in Lobby */}
-        {((g.score && (g.score.crewWins > 0 || g.score.imposterWins > 0)) ||
-          (g.matchHistory && g.matchHistory.length > 0)) && (
-          <div className="mt-4 rounded-2xl bg-card p-3 card-shadow border border-border/80 flex items-center justify-between animate-in fade-in">
-            <Link
-              to="/history"
-              className="flex items-center gap-2.5 hover:opacity-85 transition text-left group"
-            >
-              <span className="text-xl">🏆</span>
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground leading-none flex items-center gap-1.5">
-                  Session Score{" "}
-                  <span className="text-[9px] text-pink font-bold group-hover:underline">
-                    History →
-                  </span>
+        {/* Match History Banner in Lobby */}
+        {g.matchHistory && g.matchHistory.length > 0 && (
+          <Link
+            to="/history"
+            className="mt-4 rounded-2xl bg-card p-3 card-shadow border border-border/80 flex items-center justify-between animate-in fade-in hover:opacity-90 transition group"
+          >
+            <div className="flex items-center gap-2.5">
+              <History className="h-4.5 w-4.5 text-pink shrink-0" />
+              <div className="text-left">
+                <p className="text-xs font-extrabold text-foreground leading-none">Match History</p>
+                <p className="text-[11px] font-semibold text-muted-foreground mt-1">
+                  {g.matchHistory.length} {g.matchHistory.length === 1 ? "round" : "rounds"} played
                 </p>
-                <div className="flex items-center gap-2.5 text-xs font-black text-foreground mt-1">
-                  <span className="text-lime-600 dark:text-lime-400">Crew: {g.score.crewWins}</span>
-                  <span className="text-muted-foreground/30">•</span>
-                  <span className="text-pink">Impostors: {g.score.imposterWins}</span>
-                  {g.matchHistory && g.matchHistory.length > 0 && (
-                    <>
-                      <span className="text-muted-foreground/30">•</span>
-                      <span className="text-muted-foreground text-[11px] font-semibold">
-                        {g.matchHistory.length} {g.matchHistory.length === 1 ? "round" : "rounds"}
-                      </span>
-                    </>
-                  )}
-                </div>
               </div>
-            </Link>
-            <div className="flex items-center gap-1">
-              <Link
-                to="/history"
-                className="text-[11px] font-extrabold text-foreground bg-secondary hover:bg-secondary/80 px-2.5 py-1 rounded-lg transition flex items-center gap-1"
-              >
-                <History className="h-3 w-3" />
-                History
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  sounds.playTap();
-                  g.resetScore();
-                }}
-                className="text-[11px] font-bold text-muted-foreground/70 hover:text-foreground px-2 py-1 rounded-lg hover:bg-secondary transition cursor-pointer"
-              >
-                Reset
-              </button>
             </div>
-          </div>
+            <span className="text-[11px] font-extrabold text-pink group-hover:underline">
+              View →
+            </span>
+          </Link>
         )}
 
         <div className="mt-8 space-y-4">
@@ -1326,33 +1294,6 @@ function MenuSheet({
             {isMuted ? "Unmute" : "Mute"}
           </button>
         </div>
-
-        {/* Session Score Card */}
-        {g.score && (g.score.crewWins > 0 || g.score.imposterWins > 0) && (
-          <div className="p-3.5 rounded-2xl bg-secondary/30 border border-border/60 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Trophy className="h-5 w-5 text-yellow" />
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block">
-                  Session Score
-                </span>
-                <span className="text-xs font-extrabold text-foreground">
-                  Crew: {g.score.crewWins} • Impostors: {g.score.imposterWins}
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                sounds.playTap();
-                g.resetScore();
-              }}
-              className="text-xs font-bold text-muted-foreground/80 hover:text-foreground underline underline-offset-2"
-            >
-              Reset
-            </button>
-          </div>
-        )}
       </div>
 
       <button
