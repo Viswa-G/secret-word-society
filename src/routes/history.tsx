@@ -12,6 +12,8 @@ import {
   Target,
   Repeat,
   Radio,
+  Flashlight,
+  MicOff,
 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
@@ -35,6 +37,22 @@ function formatTimestamp(timestamp: number) {
 }
 
 function RoleBadge({ player }: { player: MatchHistoryPlayer }) {
+  if (player.specialRole === "interrogator") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-orange-100 text-orange-900 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-300 dark:border-orange-700">
+        <Flashlight className="h-3 w-3" /> Interrogator · {player.isImposter ? "Impostor" : "Crew"}
+      </span>
+    );
+  }
+
+  if (player.specialRole === "silencer") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-900 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-700">
+        <MicOff className="h-3 w-3" /> Silencer · {player.isImposter ? "Impostor" : "Crew"}
+      </span>
+    );
+  }
+
   if (player.specialRole === "jammer") {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-cyan-100 text-cyan-900 dark:bg-cyan-950/70 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-700">
@@ -269,9 +287,9 @@ function MatchDetailView({ match, onBack }: { match: MatchHistoryEntry; onBack: 
               sounds.playTap();
               onBack();
             }}
-            className="w-full rounded-2xl bg-secondary py-3.5 font-display font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition"
+            className="w-full rounded-2xl bg-secondary py-3.5 font-display font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition flex items-center justify-center gap-2"
           >
-            ← Back to History List
+            <ArrowLeft className="h-4 w-4" /> Back to History List
           </button>
         </div>
       </div>

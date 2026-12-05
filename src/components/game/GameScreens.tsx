@@ -28,6 +28,9 @@ import {
   Copy,
   Repeat,
   Radio,
+  Flashlight,
+  MicOff,
+  ArrowRight,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
@@ -100,6 +103,8 @@ function SpecialRolesReveal({ assignments }: { assignments: Assignment[] }) {
   const bountyHunter = assignments.find((a) => a.specialRole === "bounty_hunter");
   const echo = assignments.find((a) => a.specialRole === "echo");
   const jammer = assignments.find((a) => a.specialRole === "jammer");
+  const interrogator = assignments.find((a) => a.specialRole === "interrogator");
+  const silencer = assignments.find((a) => a.specialRole === "silencer");
   const alliedPartners = assignments.filter((a) => a.knownTeammateName);
   const rogueImpostors = assignments.filter((a) => a.isRogueImposter);
 
@@ -110,6 +115,8 @@ function SpecialRolesReveal({ assignments }: { assignments: Assignment[] }) {
     !bountyHunter &&
     !echo &&
     !jammer &&
+    !interrogator &&
+    !silencer &&
     alliedPartners.length === 0
   )
     return null;
@@ -266,6 +273,56 @@ function SpecialRolesReveal({ assignments }: { assignments: Assignment[] }) {
               </div>
               <p className="text-xs text-muted-foreground mt-1 leading-snug">
                 Held the power to skip giving their own clue or jam any player to skip their clue.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {interrogator && (
+          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
+            <span className="text-2xl shrink-0">🔦</span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-1 flex-wrap">
+                <span className="font-display font-extrabold text-sm text-foreground">
+                  {interrogator.playerName}
+                </span>
+                <span
+                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                    interrogator.isImposter
+                      ? "bg-destructive/15 text-destructive border-destructive/30"
+                      : "bg-orange-100 text-orange-900 border-orange-300"
+                  }`}
+                >
+                  THE INTERROGATOR · {interrogator.isImposter ? "IMPOSTOR" : "CREWMATE"}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                Held the power to ask any 1 player a direct Yes/No question about the word.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {silencer && (
+          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
+            <span className="text-2xl shrink-0">🤐</span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-1 flex-wrap">
+                <span className="font-display font-extrabold text-sm text-foreground">
+                  {silencer.playerName}
+                </span>
+                <span
+                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                    silencer.isImposter
+                      ? "bg-destructive/15 text-destructive border-destructive/30"
+                      : "bg-rose-100 text-rose-900 border-rose-300"
+                  }`}
+                >
+                  THE SILENCER · {silencer.isImposter ? "IMPOSTOR" : "CREWMATE"}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1 leading-snug">
+                Held the power to silence 1 player during discussion until voting ended.
               </p>
             </div>
           </div>
@@ -613,6 +670,23 @@ export function RevealScreen() {
       </div>
 
       <div className="mx-auto w-full max-w-md flex-1 px-4 flex flex-col items-center justify-center pb-6">
+        {/* Progress Pill */}
+        {!isOnline && g.assignments.length > 0 && (
+          <div className="mb-3 flex items-center gap-2 rounded-full bg-secondary/90 border border-border/60 px-3.5 py-1 text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
+            <span>
+              Card {g.currentPlayerIndex + 1} of {g.assignments.length}
+            </span>
+            {g.currentPlayerIndex < g.assignments.length - 1 && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="text-foreground/80">
+                  Next: {g.assignments[g.currentPlayerIndex + 1]?.playerName}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
         {/* 3D Perspective Card Container */}
         <div
           className="relative w-full aspect-3/4 max-h-[60vh] select-none touch-none"
@@ -868,6 +942,74 @@ export function RevealScreen() {
                       </div>
                     )}
                   </div>
+                ) : assignment.specialRole === "interrogator" ? (
+                  <div className="mx-4 rounded-3xl border-2 border-foreground bg-white px-6 py-6 text-center card-shadow space-y-3 w-full max-w-70">
+                    <div
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-display font-black uppercase tracking-wider border ${
+                        assignment.isImposter
+                          ? "bg-destructive/15 text-destructive border-destructive/30"
+                          : "bg-orange-100 text-orange-900 border-orange-300"
+                      }`}
+                    >
+                      <Flashlight className="h-4 w-4 text-orange-600" /> THE INTERROGATOR
+                    </div>
+                    {assignment.isImposter ? (
+                      <div className="space-y-1">
+                        <p className="font-display text-3xl font-extrabold leading-tight text-destructive">
+                          IMPOSTOR!
+                        </p>
+                        {assignment.clue && (
+                          <p className="font-display text-base font-bold text-foreground/80">
+                            Hint: “{assignment.clue}”
+                          </p>
+                        )}
+                        <ImposterAllianceInfo assignment={assignment} />
+                      </div>
+                    ) : (
+                      <div>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                          SECRET WORD
+                        </p>
+                        <p className="font-display text-3xl sm:text-4xl font-extrabold text-foreground mt-0.5">
+                          {g.word}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : assignment.specialRole === "silencer" ? (
+                  <div className="mx-4 rounded-3xl border-2 border-foreground bg-white px-6 py-6 text-center card-shadow space-y-3 w-full max-w-70">
+                    <div
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-display font-black uppercase tracking-wider border ${
+                        assignment.isImposter
+                          ? "bg-destructive/15 text-destructive border-destructive/30"
+                          : "bg-rose-100 text-rose-900 border-rose-300"
+                      }`}
+                    >
+                      <MicOff className="h-4 w-4 text-rose-600" /> THE SILENCER
+                    </div>
+                    {assignment.isImposter ? (
+                      <div className="space-y-1">
+                        <p className="font-display text-3xl font-extrabold leading-tight text-destructive">
+                          IMPOSTOR!
+                        </p>
+                        {assignment.clue && (
+                          <p className="font-display text-base font-bold text-foreground/80">
+                            Hint: “{assignment.clue}”
+                          </p>
+                        )}
+                        <ImposterAllianceInfo assignment={assignment} />
+                      </div>
+                    ) : (
+                      <div>
+                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                          SECRET WORD
+                        </p>
+                        <p className="font-display text-3xl sm:text-4xl font-extrabold text-foreground mt-0.5">
+                          {g.word}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 ) : assignment.isImposter ? (
                   <div className="mx-4 rounded-3xl border-2 border-foreground bg-white px-6 py-6 text-center card-shadow space-y-1 w-full max-w-70">
                     <p className="font-display text-3xl font-extrabold leading-tight text-destructive">
@@ -891,6 +1033,14 @@ export function RevealScreen() {
                   </div>
                 )}
               </div>
+
+              {g.category && (
+                <div className="absolute bottom-5 left-0 right-0 flex justify-center pointer-events-none">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 border border-foreground/15 px-3 py-1 text-[11px] font-extrabold text-foreground/75 uppercase tracking-wider">
+                    📁 {g.category}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -936,14 +1086,26 @@ export function RevealScreen() {
             const hasEcho = g.echoEnabled && g.assignments.some((a) => a.specialRole === "echo");
             const hasJammer =
               g.jammerEnabled && g.assignments.some((a) => a.specialRole === "jammer");
-            const hasSpecialReveal = hasInitiator || hasExtraVoter || hasEcho || hasJammer;
+            const hasInterrogator =
+              g.interrogatorEnabled && g.assignments.some((a) => a.specialRole === "interrogator");
+            const hasSilencer =
+              g.silencerEnabled && g.assignments.some((a) => a.specialRole === "silencer");
+            const hasSpecialReveal =
+              hasInitiator ||
+              hasExtraVoter ||
+              hasEcho ||
+              hasJammer ||
+              hasInterrogator ||
+              hasSilencer;
 
             let specialButtonText = "START DISCUSSION";
             const specialCount =
               (hasInitiator ? 1 : 0) +
               (hasExtraVoter ? 1 : 0) +
               (hasEcho ? 1 : 0) +
-              (hasJammer ? 1 : 0);
+              (hasJammer ? 1 : 0) +
+              (hasInterrogator ? 1 : 0) +
+              (hasSilencer ? 1 : 0);
             if (specialCount > 1) {
               specialButtonText = "REVEAL PUBLIC ROLES";
             } else if (hasInitiator) {
@@ -954,6 +1116,10 @@ export function RevealScreen() {
               specialButtonText = "REVEAL THE ECHO";
             } else if (hasJammer) {
               specialButtonText = "REVEAL THE JAMMER";
+            } else if (hasInterrogator) {
+              specialButtonText = "REVEAL THE INTERROGATOR";
+            } else if (hasSilencer) {
+              specialButtonText = "REVEAL THE SILENCER";
             }
 
             return (
@@ -977,7 +1143,9 @@ export function RevealScreen() {
                   )
                 ) : (
                   <>
-                    <Play className="h-5 w-5 fill-current" /> NEXT PLAYER
+                    <Play className="h-5 w-5 fill-current" /> PASS TO{" "}
+                    {g.assignments[g.currentPlayerIndex + 1]?.playerName?.toUpperCase() ||
+                      "NEXT PLAYER"}
                   </>
                 )}
               </button>
@@ -2143,8 +2311,9 @@ function OnlineResultScreen() {
                       if (!voter || !target) return null;
                       return (
                         <div key={vIdx} className="truncate flex items-center gap-1">
-                          <span>
-                            {voter.name} → {target.name}
+                          <span className="inline-flex items-center gap-1">
+                            {voter.name} <ArrowRight className="h-2.5 w-2.5 shrink-0" />{" "}
+                            {target.name}
                           </span>
                           {vote.isExtraVote && (
                             <span className="text-[8px] bg-pink/20 text-pink font-extrabold px-1 rounded">
@@ -2210,7 +2379,8 @@ function OnlineResultScreen() {
               to="/history"
               className="text-xs font-extrabold text-pink hover:text-pink/80 flex items-center gap-1.5 transition py-1"
             >
-              <History className="h-3.5 w-3.5" /> View Match History →
+              <History className="h-3.5 w-3.5" /> View Match History{" "}
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
@@ -2270,6 +2440,10 @@ function MatchRecapModal({
   if (echo) specialRolesList.push(`🔁 Echo: ${echo.playerName}`);
   const jammer = assignments.find((a) => a.specialRole === "jammer");
   if (jammer) specialRolesList.push(`📡 Jammer: ${jammer.playerName}`);
+  const interrogator = assignments.find((a) => a.specialRole === "interrogator");
+  if (interrogator) specialRolesList.push(`🔦 Interrogator: ${interrogator.playerName}`);
+  const silencer = assignments.find((a) => a.specialRole === "silencer");
+  if (silencer) specialRolesList.push(`🤐 Silencer: ${silencer.playerName}`);
   const allied = assignments.filter((a) => a.knownTeammateName);
   if (allied.length > 0) {
     specialRolesList.push(`🤝 Duo: ${allied.map((a) => a.playerName).join(" & ")}`);
@@ -2406,7 +2580,6 @@ function MatchRecapModal({
 
 function ClassicResultScreen() {
   const g = useGame();
-  const [showRecapModal, setShowRecapModal] = useState(false);
   const imposters = g.assignments.filter((a) => a.isImposter);
 
   const accusedNames =
@@ -2537,12 +2710,18 @@ function ClassicResultScreen() {
             {imposters.map((i) => i.playerName).join(", ")}
           </h2>
           {imposters.some((i) => i.clue) && (
-            <p className="mt-2 text-foreground/80 text-xs font-medium">
-              Hints:{" "}
+            <p className="mt-2 text-foreground/80 text-xs font-medium flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5">
+              <span>Hints:</span>
               {imposters
                 .filter((i) => i.clue)
-                .map((i) => `${i.playerName} → “${i.clue}”`)
-                .join(" · ")}
+                .map((i, idx) => (
+                  <span key={idx} className="inline-flex items-center gap-1">
+                    {idx > 0 && <span className="text-muted-foreground/50 mr-1">·</span>}
+                    <span>{i.playerName}</span>
+                    <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                    <span>“{i.clue}”</span>
+                  </span>
+                ))}
             </p>
           )}
         </div>
@@ -2572,95 +2751,26 @@ function ClassicResultScreen() {
           <SpecialRolesReveal assignments={g.assignments} />
         </div>
 
-        {/* Session Scoreboard */}
-        <div className="rounded-2xl bg-card p-4 card-shadow border border-border/80">
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-xs font-black tracking-wider uppercase text-muted-foreground flex items-center gap-1.5">
-              🏆 SESSION SCOREBOARD
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                sounds.playTap();
-                g.resetScore();
-              }}
-              className="text-[11px] font-bold text-muted-foreground/70 hover:text-foreground underline underline-offset-2"
-            >
-              Reset
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl bg-lime/15 border border-lime/30 p-2.5">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase block">
-                Crewmates
-              </span>
-              <span className="font-display text-2xl font-black text-foreground">
-                {g.score.crewWins}
-              </span>
-            </div>
-            <div className="rounded-xl bg-pink/15 border border-pink/30 p-2.5">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase block">
-                Impostors
-              </span>
-              <span className="font-display text-2xl font-black text-foreground">
-                {g.score.imposterWins}
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 mt-2 pt-2 border-t border-border/40">
-            <Link
-              to="/history"
-              className="text-xs font-extrabold text-pink hover:text-pink/80 flex items-center gap-1 transition"
-            >
-              <History className="h-3.5 w-3.5" /> View Match History →
-            </Link>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-muted-foreground">Adjust:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  sounds.playTap();
-                  g.recordWin("crew");
-                }}
-                className="px-2 py-0.5 rounded-md bg-secondary text-[11px] font-black text-foreground hover:bg-secondary/80 active:scale-95 transition"
-              >
-                +1 Crew
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  sounds.playTap();
-                  g.recordWin("imposter");
-                }}
-                className="px-2 py-0.5 rounded-md bg-secondary text-[11px] font-black text-foreground hover:bg-secondary/80 active:scale-95 transition"
-              >
-                +1 Impostor
-              </button>
-            </div>
-          </div>
+        <div className="pt-1">
+          <Link
+            to="/history"
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-pink hover:text-pink/80 transition"
+          >
+            <History className="h-3.5 w-3.5" /> View Match History →
+          </Link>
         </div>
+      </div>
 
-        {/* WhatsApp & Story Match Recap Button */}
-        <button
-          type="button"
-          onClick={() => {
-            sounds.playTap();
-            setShowRecapModal(true);
-          }}
-          className="w-full rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white py-3.5 px-4 font-display text-sm font-extrabold card-shadow active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer btn-3d"
-        >
-          <Share2 className="h-4.5 w-4.5" /> SHARE MATCH RECAP (WHATSAPP / STORY)
-        </button>
-
-        {/* Quick Rematch & Navigation */}
-        <div className="pt-2 space-y-2.5">
+      {/* Sticky Bottom Action Bar */}
+      <div className="sticky bottom-0 left-0 right-0 mt-2">
+        <div className="mx-auto max-w-md px-4 pb-4 pt-3 bg-linear-to-t from-background via-background/95 to-transparent space-y-2">
           <button
             type="button"
             onClick={() => {
               sounds.playTap();
               g.newGame();
             }}
-            className="w-full rounded-2xl bg-lime py-4.5 font-display text-xl font-extrabold text-foreground btn-3d flex items-center justify-center gap-2"
+            className="w-full rounded-2xl bg-lime py-4 font-display text-lg font-extrabold text-foreground btn-3d flex items-center justify-center gap-2 cursor-pointer"
           >
             <Zap className="h-5 w-5 fill-foreground text-foreground" />
             PLAY AGAIN (NEW WORD)
@@ -2671,22 +2781,12 @@ function ClassicResultScreen() {
               sounds.playTap();
               g.exitToLobby();
             }}
-            className="w-full rounded-2xl bg-secondary py-3.5 font-display font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition"
+            className="w-full rounded-2xl bg-secondary py-3 font-display text-sm font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition cursor-pointer"
           >
             Back to Lobby
           </button>
         </div>
       </div>
-
-      {showRecapModal && (
-        <MatchRecapModal
-          onClose={() => setShowRecapModal(false)}
-          word={g.word || ""}
-          category={g.category || "General"}
-          assignments={g.assignments}
-          accusedNames={accusedNames}
-        />
-      )}
     </div>
   );
 }
@@ -2716,11 +2816,15 @@ export function InitiatorScreen() {
   const extraVoterAssignment = g.assignments.find((a) => a.specialRole === "extra_voter");
   const echoAssignment = g.assignments.find((a) => a.specialRole === "echo");
   const jammerAssignment = g.assignments.find((a) => a.specialRole === "jammer");
+  const interrogatorAssignment = g.assignments.find((a) => a.specialRole === "interrogator");
+  const silencerAssignment = g.assignments.find((a) => a.specialRole === "silencer");
 
   const initiatorName = initiatorAssignment?.playerName;
   const extraVoterName = extraVoterAssignment?.playerName;
   const echoName = echoAssignment?.playerName;
   const jammerName = jammerAssignment?.playerName;
+  const interrogatorName = interrogatorAssignment?.playerName;
+  const silencerName = silencerAssignment?.playerName;
 
   const handleRevealRoles = () => {
     if (isOnline) {
@@ -2832,6 +2936,47 @@ export function InitiatorScreen() {
             </div>
           )}
 
+          {/* Interrogator Spotlight Card */}
+          {interrogatorName && (
+            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-orange-400/60 card-ray-bg space-y-2">
+              <div className="flex justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 text-orange-900 border border-orange-300 px-3 py-0.5 text-xs font-display font-black uppercase tracking-wider">
+                  <Flashlight className="h-3.5 w-3.5 text-orange-700" /> THE INTERROGATOR
+                </span>
+              </div>
+              <div className="py-1">
+                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
+                  {interrogatorName}
+                </h2>
+              </div>
+              <p className="text-xs font-semibold text-foreground/80 leading-snug">
+                <span className="font-extrabold text-foreground">{interrogatorName}</span> can pick
+                any 1 player during discussion and ask them one direct Yes/No question about the
+                word!
+              </p>
+            </div>
+          )}
+
+          {/* Silencer Spotlight Card */}
+          {silencerName && (
+            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-rose-400/60 card-ray-bg space-y-2">
+              <div className="flex justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 px-3 py-0.5 text-xs font-display font-black uppercase tracking-wider">
+                  <MicOff className="h-3.5 w-3.5 text-rose-700" /> THE SILENCER
+                </span>
+              </div>
+              <div className="py-1">
+                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
+                  {silencerName}
+                </h2>
+              </div>
+              <p className="text-xs font-semibold text-foreground/80 leading-snug">
+                <span className="font-extrabold text-foreground">{silencerName}</span> can pick 1
+                player during discussion — they cannot speak or defend themselves until voting ends!
+              </p>
+            </div>
+          )}
+
           {/* Note Card */}
           <div className="rounded-2xl bg-yellow/15 border-2 border-yellow/40 p-3.5 card-shadow">
             <div className="flex items-start gap-2.5">
@@ -2841,7 +2986,14 @@ export function InitiatorScreen() {
                   IMPORTANT NOTE
                 </p>
                 <p className="text-xs font-semibold text-foreground/85 mt-0.5 leading-relaxed">
-                  {[initiatorName, extraVoterName, echoName, jammerName].filter(Boolean).length > 1
+                  {[
+                    initiatorName,
+                    extraVoterName,
+                    echoName,
+                    jammerName,
+                    interrogatorName,
+                    silencerName,
+                  ].filter(Boolean).length > 1
                     ? "These roles can be either an "
                     : "This role can be either an "}
                   <span className="font-extrabold text-destructive">IMPOSTOR</span> or a{" "}
@@ -2872,9 +3024,20 @@ export function InitiatorScreen() {
             </div>
           )}
         </div>
+      </div>
 
-        {/* Action Buttons */}
-        <div className="mt-4 space-y-2.5 select-none pb-4">
+      {/* Sticky Bottom Action Buttons */}
+      <div className="sticky bottom-0 left-0 right-0 mt-2 select-none">
+        <div className="mx-auto max-w-md px-4 pb-4 pt-3 bg-linear-to-t from-background via-background/95 to-transparent space-y-2">
+          {/* Primary button: REVEAL ALL ROLES */}
+          <button
+            type="button"
+            onClick={handleRevealRoles}
+            className="w-full rounded-2xl bg-lime py-4 font-display text-lg font-extrabold text-foreground/90 card-shadow btn-3d active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Sparkles className="h-5 w-5" /> REVEAL ALL ROLES DIRECTLY
+          </button>
+
           {!isOnline && (
             <button
               type="button"
@@ -2883,24 +3046,11 @@ export function InitiatorScreen() {
                 g.recordCurrentRoundHistory();
                 g.goToDiscuss();
               }}
-              className="w-full rounded-2xl bg-lime py-4.5 font-display text-xl font-extrabold text-foreground/90 card-shadow btn-3d active:scale-[0.98] transition flex items-center justify-center gap-2"
+              className="w-full rounded-2xl bg-card border border-border/80 py-3.5 font-display text-sm font-extrabold text-foreground card-shadow hover:bg-secondary/70 active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Play className="h-6 w-6 fill-current" /> START DISCUSSION &amp; TIMER
+              <Play className="h-4.5 w-4.5 fill-current" /> START DISCUSSION &amp; TIMER
             </button>
           )}
-
-          {/* Main button: REVEAL ALL ROLES */}
-          <button
-            type="button"
-            onClick={handleRevealRoles}
-            className={`w-full rounded-2xl py-3.5 font-display text-base font-extrabold card-shadow active:scale-[0.98] transition flex items-center justify-center gap-2 ${
-              isOnline
-                ? "bg-lime text-foreground/90 btn-3d py-4.5 text-xl"
-                : "bg-secondary text-foreground hover:bg-secondary/80"
-            }`}
-          >
-            <Sparkles className="h-5 w-5" /> REVEAL ALL ROLES DIRECTLY
-          </button>
 
           {isOnline && isHost && (
             <button
@@ -2910,16 +3060,6 @@ export function InitiatorScreen() {
               PROCEED TO CLUE ROUNDS (ONLINE)
             </button>
           )}
-
-          <button
-            onClick={() => {
-              sounds.playTap();
-              g.newGame();
-            }}
-            className="mx-auto block text-xs underline underline-offset-4 font-semibold text-muted-foreground hover:text-foreground"
-          >
-            Start New Game
-          </button>
         </div>
       </div>
     </div>

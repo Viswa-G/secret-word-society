@@ -1,5 +1,12 @@
 export type SpecialRole =
-  "guardian_angel" | "initiator" | "extra_voter" | "bounty_hunter" | "echo" | "jammer";
+  | "guardian_angel"
+  | "initiator"
+  | "extra_voter"
+  | "bounty_hunter"
+  | "echo"
+  | "jammer"
+  | "interrogator"
+  | "silencer";
 
 export type SpecialRoleInfo = {
   id: SpecialRole;
@@ -74,6 +81,26 @@ export const SPECIAL_ROLES_INFO: Record<SpecialRole, SpecialRoleInfo> = {
     cardPowerText:
       "Jam the signal! Skip giving your own clue, or choose any player to skip their clue this round!",
   },
+  interrogator: {
+    id: "interrogator",
+    name: "The Interrogator",
+    icon: "🔦",
+    team: "any",
+    teamLabel: "Crewmate or Impostor",
+    description:
+      "Can pick any 1 player during discussion and ask them one direct Yes/No question about the secret word.",
+    cardPowerText: "Pick 1 player and ask them one direct Yes/No question about the word!",
+  },
+  silencer: {
+    id: "silencer",
+    name: "The Silencer",
+    icon: "🤐",
+    team: "any",
+    teamLabel: "Crewmate or Impostor",
+    description:
+      "Can pick 1 player during discussion who cannot speak or defend themselves until voting ends.",
+    cardPowerText: "Pick 1 player — they cannot speak or defend themselves until voting ends!",
+  },
 };
 
 export type SpecialRoleAssignment = {
@@ -90,6 +117,8 @@ export type RoleAssignmentOptions = {
   bountyHunterEnabled?: boolean;
   echoEnabled?: boolean;
   jammerEnabled?: boolean;
+  interrogatorEnabled?: boolean;
+  silencerEnabled?: boolean;
   availableClues: string[];
 };
 
@@ -181,11 +210,15 @@ export function assignSpecialRoles<
   const maxImposterRoles = imposterIndices.length >= 4 ? 2 : 1;
   let imposterRolesCount = 0;
 
-  const flexibleRoles: ("initiator" | "extra_voter" | "echo" | "jammer")[] = [];
+  const flexibleRoles: (
+    "initiator" | "extra_voter" | "echo" | "jammer" | "interrogator" | "silencer"
+  )[] = [];
   if (options.initiatorEnabled) flexibleRoles.push("initiator");
   if (options.extraVoterEnabled) flexibleRoles.push("extra_voter");
   if (options.echoEnabled) flexibleRoles.push("echo");
   if (options.jammerEnabled) flexibleRoles.push("jammer");
+  if (options.interrogatorEnabled) flexibleRoles.push("interrogator");
+  if (options.silencerEnabled) flexibleRoles.push("silencer");
 
   // Shuffle order of flexible roles so all have an equal chance of landing on an impostor
   for (let i = flexibleRoles.length - 1; i > 0; i--) {

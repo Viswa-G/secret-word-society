@@ -22,6 +22,8 @@ export const ROLE_NAMES: Record<string, { name: string; icon: string }> = {
   bounty_hunter: { name: "The Bounty Hunter", icon: "🎯" },
   echo: { name: "The Echo", icon: "🔁" },
   jammer: { name: "The Jammer", icon: "📡" },
+  interrogator: { name: "The Interrogator", icon: "🔦" },
+  silencer: { name: "The Silencer", icon: "🤐" },
 };
 
 export type SecretNotifyAssignment = {

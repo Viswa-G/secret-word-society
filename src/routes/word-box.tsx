@@ -17,8 +17,10 @@ import {
   X,
   FileUp,
   Info,
+  Search,
 } from "lucide-react";
 import type { WordEntry } from "@/data/categories";
+import { getTempStorage, clearTempStorage } from "@/lib/temp-storage";
 
 export const Route = createFileRoute("/word-box")({
   component: WordBoxComponent,
@@ -195,9 +197,44 @@ function WordBoxComponent() {
   const [importJsonText, setImportJsonText] = useState<string>("");
   const [importMode, setImportMode] = useState<"append" | "replace">("append");
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [playedFilter, setPlayedFilter] = useState<"all" | "unplayed" | "played">("all");
+  const [storageVersion, setStorageVersion] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const selectedCategory = g.customCategories.find((c) => c.id === selectedCatId);
+
+  // Used words from temporary local storage (words that already came in recent games)
+  const usedWordsSet = useMemo(() => {
+    void storageVersion;
+    const storage = getTempStorage();
+    return new Set((storage.usedWords || []).map((w) => w.trim().toLowerCase()));
+  }, [storageVersion]);
+
+  const usedInCurrentCount = useMemo(
+    () =>
+      editingWords.filter((w) => w.word.trim() && usedWordsSet.has(w.word.trim().toLowerCase()))
+        .length,
+    [editingWords, usedWordsSet],
+  );
+
+  const filteredEditingWords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return editingWords
+      .map((w, idx) => ({
+        w,
+        idx,
+        isUsed: Boolean(w.word.trim() && usedWordsSet.has(w.word.trim().toLowerCase())),
+      }))
+      .filter(({ w, isUsed }) => {
+        if (playedFilter === "played" && !isUsed) return false;
+        if (playedFilter === "unplayed" && isUsed) return false;
+        if (!q) return true;
+        return (
+          w.word.toLowerCase().includes(q) || w.clues.some((c) => c && c.toLowerCase().includes(q))
+        );
+      });
+  }, [editingWords, searchQuery, playedFilter, usedWordsSet]);
 
   // Parse status for the import modal in real time
   const parseStatus = useMemo(() => {
@@ -218,6 +255,8 @@ function WordBoxComponent() {
         })),
       );
       setSelectedRowIndexes([]);
+      setSearchQuery("");
+      setPlayedFilter("all");
     }
   };
 
@@ -514,30 +553,40 @@ function WordBoxComponent() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {g.customCategories.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => handleSelectCategory(c.id)}
-                    className="flex items-center justify-between rounded-2xl bg-card p-5 card-shadow border border-border/60 hover:border-primary/30 hover:scale-[1.01] active:scale-[0.99] transition text-left group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-4">
-                      <span className="text-4xl bg-secondary rounded-2xl h-14 w-14 flex items-center justify-center shrink-0">
-                        {c.emoji}
-                      </span>
-                      <div>
-                        <h3 className="font-display text-lg font-bold text-foreground group-hover:text-primary transition">
-                          {c.name}
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                          {c.words.length} words configured
-                        </p>
+                {g.customCategories.map((c) => {
+                  const catUsedCount = c.words.filter(
+                    (w) => w.word.trim() && usedWordsSet.has(w.word.trim().toLowerCase()),
+                  ).length;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => handleSelectCategory(c.id)}
+                      className="flex items-center justify-between rounded-2xl bg-card p-5 card-shadow border border-border/60 hover:border-primary/30 hover:scale-[1.01] active:scale-[0.99] transition text-left group cursor-pointer"
+                    >
+                      <div className="flex items-center gap-4">
+                        <span className="text-4xl bg-secondary rounded-2xl h-14 w-14 flex items-center justify-center shrink-0">
+                          {c.emoji}
+                        </span>
+                        <div>
+                          <h3 className="font-display text-lg font-bold text-foreground group-hover:text-primary transition">
+                            {c.name}
+                          </h3>
+                          <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                            <span>{c.words.length} words configured</span>
+                            {catUsedCount > 0 && (
+                              <span className="inline-flex items-center rounded-full bg-red-500/15 text-red-600 dark:text-red-400 px-2 py-0.5 text-[10px] font-extrabold">
+                                {catUsedCount} played
+                              </span>
+                            )}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <span className="rounded-full bg-secondary p-1.5 text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition">
-                      <Plus className="h-5 w-5" strokeWidth={2.5} />
-                    </span>
-                  </button>
-                ))}
+                      <span className="rounded-full bg-secondary p-1.5 text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition">
+                        <Plus className="h-5 w-5" strokeWidth={2.5} />
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -556,8 +605,26 @@ function WordBoxComponent() {
                   <h2 className="font-display text-xl font-extrabold text-foreground">
                     {selectedCategory.name}
                   </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {editingWords.length} words & hints in list
+                  <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+                    <span>{editingWords.length} words & hints in list</span>
+                    {usedInCurrentCount > 0 && (
+                      <>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 px-2 py-0.5 text-[10px] font-extrabold">
+                          {usedInCurrentCount} already played
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearTempStorage();
+                            setStorageVersion((v) => v + 1);
+                            toast.success("Played words reset!");
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full bg-secondary hover:bg-secondary/80 text-foreground px-2.5 py-0.5 text-[10px] font-extrabold border border-border transition cursor-pointer"
+                        >
+                          <RotateCcw className="h-2.5 w-2.5" /> Reset Played
+                        </button>
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -612,8 +679,183 @@ function WordBoxComponent() {
               </div>
             </div>
 
-            {/* Table Spreadsheet */}
-            <div className="bg-card rounded-2xl card-shadow border border-border overflow-hidden">
+            {/* Search & Played Filter Bar */}
+            {editingWords.length > 0 && (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-card p-3 rounded-2xl card-shadow border border-border/70">
+                <div className="relative flex-1">
+                  <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search words or hints..."
+                    className="w-full bg-background/70 rounded-xl pl-9 pr-8 py-2 text-sm font-medium outline-none border border-border/70 focus:border-primary transition"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                      aria-label="Clear search"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {(
+                    [
+                      { id: "all", label: `All (${editingWords.length})` },
+                      {
+                        id: "unplayed",
+                        label: `Unplayed (${editingWords.length - usedInCurrentCount})`,
+                      },
+                      { id: "played", label: `Played (${usedInCurrentCount})` },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setPlayedFilter(tab.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                        playedFilter === tab.id
+                          ? "bg-foreground text-background"
+                          : "bg-secondary/70 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Mobile Card List (No Horizontal Scroll) */}
+            <div className="md:hidden space-y-2.5">
+              {filteredEditingWords.map(({ w, idx, isUsed }) => {
+                const isSelected = selectedRowIndexes.includes(idx);
+                const isWordEmpty = !w.word.trim();
+                const isClue1Empty = !w.clues[0]?.trim();
+                const isClue2Empty = !w.clues[1]?.trim();
+                const hasInputs = w.word.trim() || w.clues.some((c) => c && c.trim());
+                const showValidationError =
+                  hasInputs && (isWordEmpty || isClue1Empty || isClue2Empty);
+
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-2xl p-3.5 card-shadow border transition space-y-2.5 ${
+                      isSelected
+                        ? "bg-primary/5 border-primary/40"
+                        : showValidationError
+                          ? "bg-destructive/5 border-destructive/40"
+                          : isUsed
+                            ? "bg-red-500/10 border-red-500/30"
+                            : "bg-card border-border"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectRow(idx)}
+                          className="h-4.5 w-4.5 rounded border-border cursor-pointer accent-primary"
+                        />
+                        <span className="text-[11px] font-black text-muted-foreground">
+                          #{idx + 1}
+                        </span>
+                        {isUsed && (
+                          <span className="rounded-full bg-red-500/20 text-red-600 dark:text-red-400 px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                            Played
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => handleDeleteSingle(idx)}
+                        className="p-1.5 text-muted-foreground/70 hover:text-destructive transition active:scale-90 cursor-pointer"
+                        aria-label="Delete word"
+                      >
+                        <Trash2 className="h-4.5 w-4.5" />
+                      </button>
+                    </div>
+
+                    <input
+                      value={w.word}
+                      onChange={(e) => handleCellChange(idx, "word", e.target.value)}
+                      placeholder="Word / Movie title"
+                      className={`w-full bg-background/70 rounded-xl px-3 py-2 text-sm font-bold outline-none border focus:border-primary focus:bg-background transition ${
+                        showValidationError && isWordEmpty
+                          ? "border-destructive ring-1 ring-destructive/20"
+                          : "border-border/80"
+                      }`}
+                    />
+
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <input
+                        value={w.clues[0] || ""}
+                        onChange={(e) => handleCellChange(idx, "clue1", e.target.value)}
+                        placeholder="Hint 1"
+                        className={`w-full bg-background/70 rounded-xl px-2.5 py-1.5 text-xs outline-none border focus:border-primary focus:bg-background transition ${
+                          showValidationError && isClue1Empty
+                            ? "border-destructive ring-1 ring-destructive/20"
+                            : "border-border/80"
+                        }`}
+                      />
+                      <input
+                        value={w.clues[1] || ""}
+                        onChange={(e) => handleCellChange(idx, "clue2", e.target.value)}
+                        placeholder="Hint 2"
+                        className={`w-full bg-background/70 rounded-xl px-2.5 py-1.5 text-xs outline-none border focus:border-primary focus:bg-background transition ${
+                          showValidationError && isClue2Empty
+                            ? "border-destructive ring-1 ring-destructive/20"
+                            : "border-border/80"
+                        }`}
+                      />
+                      <input
+                        value={w.clues[2] || ""}
+                        onChange={(e) => handleCellChange(idx, "clue3", e.target.value)}
+                        placeholder="Hint 3"
+                        className="w-full bg-background/70 rounded-xl px-2.5 py-1.5 text-xs outline-none border border-border/80 focus:border-primary focus:bg-background transition"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+
+              {editingWords.length > 0 && filteredEditingWords.length === 0 && (
+                <div className="bg-card rounded-2xl p-8 text-center card-shadow border border-border text-muted-foreground">
+                  <p className="font-bold text-foreground text-sm">No matching words</p>
+                  <p className="text-xs mt-1">Try clearing your search or switching the filter.</p>
+                </div>
+              )}
+
+              {editingWords.length === 0 && (
+                <div className="bg-card rounded-2xl p-8 text-center card-shadow border border-border text-muted-foreground">
+                  <AlertCircle className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+                  <p className="font-bold text-foreground">No words in this category</p>
+                  <p className="text-xs mb-4">
+                    Add words manually or use Bulk JSON Import to add dozens in seconds.
+                  </p>
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      onClick={handleAddRow}
+                      className="rounded-xl bg-secondary hover:bg-secondary/80 px-3.5 py-2 text-xs font-bold text-foreground cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5 inline mr-1" /> Add Word
+                    </button>
+                    <button
+                      onClick={() => setShowImportModal(true)}
+                      className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 px-3.5 py-2 text-xs font-bold cursor-pointer"
+                    >
+                      <Upload className="h-3.5 w-3.5 inline mr-1" /> Import JSON
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Table Spreadsheet */}
+            <div className="hidden md:block bg-card rounded-2xl card-shadow border border-border overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse min-w-175">
                   <thead>
@@ -637,7 +879,7 @@ function WordBoxComponent() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60">
-                    {editingWords.map((w, idx) => {
+                    {filteredEditingWords.map(({ w, idx, isUsed }) => {
                       const isSelected = selectedRowIndexes.includes(idx);
                       const isWordEmpty = !w.word.trim();
                       const isClue1Empty = !w.clues[0]?.trim();
@@ -655,7 +897,9 @@ function WordBoxComponent() {
                               ? "bg-primary/5"
                               : showValidationError
                                 ? "bg-destructive/5"
-                                : "hover:bg-secondary/20"
+                                : isUsed
+                                  ? "bg-red-500/10 hover:bg-red-500/15"
+                                  : "hover:bg-secondary/20"
                           }`}
                         >
                           {/* Selection Checkbox */}

@@ -81,6 +81,7 @@ type GameState = {
   // Lobby / Config
   gameMode: "classic" | "online";
   players: string[]; // for classic mode names
+  inactivePlayers: string[]; // players sitting out in classic mode
   categories: string[]; // selected category ids
   customCategories: Category[]; // custom category & words database
   imposterCount: number;
@@ -93,6 +94,8 @@ type GameState = {
   bountyHunterEnabled: boolean;
   echoEnabled: boolean;
   jammerEnabled: boolean;
+  interrogatorEnabled: boolean;
+  silencerEnabled: boolean;
   imposterAllianceEnabled: boolean;
 
   // Round / Status
@@ -130,6 +133,7 @@ type GameState = {
   removePlayer: (i: number) => void;
   updatePlayer: (i: number, name: string) => void;
   movePlayer: (from: number, to: number) => void;
+  togglePlayerActive: (name: string) => void;
   setCategories: (c: string[]) => void;
   toggleCategory: (id: string) => void;
   setCustomCategories: (cats: Category[]) => void;
@@ -146,6 +150,8 @@ type GameState = {
   setBountyHunterEnabled: (b: boolean) => void;
   setEchoEnabled: (b: boolean) => void;
   setJammerEnabled: (b: boolean) => void;
+  setInterrogatorEnabled: (b: boolean) => void;
+  setSilencerEnabled: (b: boolean) => void;
   setImposterAllianceEnabled: (b: boolean) => void;
 
   // Session Scoreboard
@@ -264,6 +270,7 @@ export const useGame = create<GameState>()(
     (set, get) => ({
       gameMode: "classic",
       players: ["Yuvan", "Viswa", "Vinay", "Zoro", "Abinesh", "Dhilip"],
+      inactivePlayers: [],
       categories: ["everyday", "foods"],
       customCategories: CATEGORIES,
       imposterCount: 1,
@@ -276,6 +283,8 @@ export const useGame = create<GameState>()(
       bountyHunterEnabled: true,
       echoEnabled: true,
       jammerEnabled: true,
+      interrogatorEnabled: true,
+      silencerEnabled: true,
       imposterAllianceEnabled: true,
 
       score: {
@@ -327,11 +336,19 @@ export const useGame = create<GameState>()(
         if (!n) return;
         set({ players: [...get().players, n] });
       },
-      removePlayer: (i) => set({ players: get().players.filter((_, idx) => idx !== i) }),
+      removePlayer: (i) => {
+        const target = get().players[i];
+        set({
+          players: get().players.filter((_, idx) => idx !== i),
+          inactivePlayers: get().inactivePlayers.filter((p) => p !== target),
+        });
+      },
       updatePlayer: (i, name) => {
         const players = [...get().players];
+        const oldName = players[i];
         players[i] = name;
-        set({ players });
+        const inactivePlayers = get().inactivePlayers.map((p) => (p === oldName ? name : p));
+        set({ players, inactivePlayers });
       },
       movePlayer: (from, to) => {
         const players = [...get().players];
@@ -339,6 +356,19 @@ export const useGame = create<GameState>()(
         const [moved] = players.splice(from, 1);
         players.splice(to, 0, moved);
         set({ players });
+      },
+      togglePlayerActive: (name) => {
+        const { players, inactivePlayers, imposterCount } = get();
+        const isInactive = inactivePlayers.includes(name);
+        const nextInactive = isInactive
+          ? inactivePlayers.filter((p) => p !== name)
+          : [...inactivePlayers, name];
+        const activeCount = players.filter((p) => !nextInactive.includes(p)).length;
+        const maxImposters = Math.max(1, Math.floor((activeCount - 1) / 3) + 1);
+        set({
+          inactivePlayers: nextInactive,
+          imposterCount: Math.min(imposterCount, maxImposters),
+        });
       },
       setCategories: (c) => set({ categories: c }),
       toggleCategory: (id) => {
@@ -687,6 +717,50 @@ export const useGame = create<GameState>()(
             bountyHunterEnabled: get().bountyHunterEnabled,
             echoEnabled: get().echoEnabled,
             jammerEnabled: b,
+            interrogatorEnabled: get().interrogatorEnabled,
+            silencerEnabled: get().silencerEnabled,
+            imposterAllianceEnabled: get().imposterAllianceEnabled,
+          });
+        }
+      },
+      setInterrogatorEnabled: (b) => {
+        set({ interrogatorEnabled: b });
+        if (get().gameMode === "online" && get().roomId) {
+          sendAction(get().roomId!, get().localPlayer.id, "updateSettings", {
+            imposterCount: get().imposterCount,
+            categories: get().categories,
+            customCategories: get().customCategories,
+            timeLimitEnabled: get().timeLimitEnabled,
+            imposterHintEnabled: get().imposterHintEnabled,
+            guardianAngelEnabled: get().guardianAngelEnabled,
+            initiatorEnabled: get().initiatorEnabled,
+            extraVoterEnabled: get().extraVoterEnabled,
+            bountyHunterEnabled: get().bountyHunterEnabled,
+            echoEnabled: get().echoEnabled,
+            jammerEnabled: get().jammerEnabled,
+            interrogatorEnabled: b,
+            silencerEnabled: get().silencerEnabled,
+            imposterAllianceEnabled: get().imposterAllianceEnabled,
+          });
+        }
+      },
+      setSilencerEnabled: (b) => {
+        set({ silencerEnabled: b });
+        if (get().gameMode === "online" && get().roomId) {
+          sendAction(get().roomId!, get().localPlayer.id, "updateSettings", {
+            imposterCount: get().imposterCount,
+            categories: get().categories,
+            customCategories: get().customCategories,
+            timeLimitEnabled: get().timeLimitEnabled,
+            imposterHintEnabled: get().imposterHintEnabled,
+            guardianAngelEnabled: get().guardianAngelEnabled,
+            initiatorEnabled: get().initiatorEnabled,
+            extraVoterEnabled: get().extraVoterEnabled,
+            bountyHunterEnabled: get().bountyHunterEnabled,
+            echoEnabled: get().echoEnabled,
+            jammerEnabled: get().jammerEnabled,
+            interrogatorEnabled: get().interrogatorEnabled,
+            silencerEnabled: b,
             imposterAllianceEnabled: get().imposterAllianceEnabled,
           });
         }
@@ -706,6 +780,8 @@ export const useGame = create<GameState>()(
             bountyHunterEnabled: get().bountyHunterEnabled,
             echoEnabled: get().echoEnabled,
             jammerEnabled: get().jammerEnabled,
+            interrogatorEnabled: get().interrogatorEnabled,
+            silencerEnabled: get().silencerEnabled,
             imposterAllianceEnabled: b,
           });
         }
@@ -717,8 +793,9 @@ export const useGame = create<GameState>()(
           return;
         }
 
-        const { players, categories, imposterCount, imposterHintEnabled } = get();
-        if (players.length < 3) return;
+        const { players, inactivePlayers, categories, imposterCount, imposterHintEnabled } = get();
+        const activePlayers = players.filter((p) => !inactivePlayers.includes(p));
+        if (activePlayers.length < 3) return;
 
         const pool: { entry: WordEntry; cat: string }[] = [];
         for (const cid of categories) {
@@ -731,21 +808,22 @@ export const useGame = create<GameState>()(
         const word = chosen.entry.word;
         const clues = chosen.entry.clues;
 
-        const chosenImposterNames = new Set(selectImposters(players, imposterCount));
+        const effectiveImposterCount = Math.min(imposterCount, activePlayers.length - 1);
+        const chosenImposterNames = new Set(selectImposters(activePlayers, effectiveImposterCount));
 
         // In classic mode, passing follows the circle seating order arranged in lobby
         const playOrder =
           get().gameMode === "classic"
-            ? Array.from({ length: players.length }, (_, i) => i)
-            : shuffleIndexes(players.length);
+            ? Array.from({ length: activePlayers.length }, (_, i) => i)
+            : shuffleIndexes(activePlayers.length);
 
         const assignments: Assignment[] = playOrder.map((pi, seatIdx) => {
-          const playerName = players[pi];
+          const playerName = activePlayers[pi];
           const isImposter = chosenImposterNames.has(playerName);
           let clue: string | undefined;
           if (isImposter && imposterHintEnabled) {
             const imposterSeats = playOrder
-              .map((p, idx) => ({ name: players[p], idx }))
+              .map((p, idx) => ({ name: activePlayers[p], idx }))
               .filter(({ name }) => chosenImposterNames.has(name));
             const myIdx = imposterSeats.findIndex((s) => s.idx === seatIdx);
             clue = clues[myIdx % clues.length];
@@ -772,6 +850,8 @@ export const useGame = create<GameState>()(
             bountyHunterEnabled: get().bountyHunterEnabled,
             echoEnabled: get().echoEnabled,
             jammerEnabled: get().jammerEnabled,
+            interrogatorEnabled: get().interrogatorEnabled,
+            silencerEnabled: get().silencerEnabled,
             availableClues: clues,
           },
         );
@@ -838,6 +918,8 @@ export const useGame = create<GameState>()(
           extraVoterEnabled,
           echoEnabled,
           jammerEnabled,
+          interrogatorEnabled,
+          silencerEnabled,
         } = get();
         if (!get().cardViewed) return;
         if (currentPlayerIndex + 1 >= assignments.length) {
@@ -845,7 +927,9 @@ export const useGame = create<GameState>()(
             (initiatorEnabled && assignments.some((a) => a.specialRole === "initiator")) ||
             (extraVoterEnabled && assignments.some((a) => a.specialRole === "extra_voter")) ||
             (echoEnabled && assignments.some((a) => a.specialRole === "echo")) ||
-            (jammerEnabled && assignments.some((a) => a.specialRole === "jammer"));
+            (jammerEnabled && assignments.some((a) => a.specialRole === "jammer")) ||
+            (interrogatorEnabled && assignments.some((a) => a.specialRole === "interrogator")) ||
+            (silencerEnabled && assignments.some((a) => a.specialRole === "silencer"));
 
           // Record match history now that all member cards are revealed
           get().recordCurrentRoundHistory();
@@ -973,6 +1057,8 @@ export const useGame = create<GameState>()(
               bountyHunterEnabled: get().bountyHunterEnabled,
               echoEnabled: get().echoEnabled,
               jammerEnabled: get().jammerEnabled,
+              interrogatorEnabled: get().interrogatorEnabled,
+              silencerEnabled: get().silencerEnabled,
               imposterAllianceEnabled: get().imposterAllianceEnabled,
             };
 
@@ -990,6 +1076,8 @@ export const useGame = create<GameState>()(
               (serverSettings.bountyHunterEnabled ?? true) === localSettings.bountyHunterEnabled &&
               (serverSettings.echoEnabled ?? true) === localSettings.echoEnabled &&
               (serverSettings.jammerEnabled ?? true) === localSettings.jammerEnabled &&
+              (serverSettings.interrogatorEnabled ?? true) === localSettings.interrogatorEnabled &&
+              (serverSettings.silencerEnabled ?? true) === localSettings.silencerEnabled &&
               (serverSettings.imposterAllianceEnabled ?? true) ===
                 localSettings.imposterAllianceEnabled &&
               JSON.stringify(serverSettings.categories) ===
@@ -1015,6 +1103,8 @@ export const useGame = create<GameState>()(
                   bountyHunterEnabled: data.settings.bountyHunterEnabled ?? true,
                   echoEnabled: data.settings.echoEnabled ?? true,
                   jammerEnabled: data.settings.jammerEnabled ?? true,
+                  interrogatorEnabled: data.settings.interrogatorEnabled ?? true,
+                  silencerEnabled: data.settings.silencerEnabled ?? true,
                   imposterAllianceEnabled: data.settings.imposterAllianceEnabled ?? true,
                 };
 
@@ -1156,6 +1246,7 @@ export const useGame = create<GameState>()(
       partialize: (state) => ({
         gameMode: state.gameMode,
         players: state.players,
+        inactivePlayers: state.inactivePlayers,
         categories: state.categories,
         customCategories: state.customCategories,
         imposterCount: state.imposterCount,
@@ -1168,6 +1259,8 @@ export const useGame = create<GameState>()(
         bountyHunterEnabled: state.bountyHunterEnabled,
         echoEnabled: state.echoEnabled,
         jammerEnabled: state.jammerEnabled,
+        interrogatorEnabled: state.interrogatorEnabled,
+        silencerEnabled: state.silencerEnabled,
         imposterAllianceEnabled: state.imposterAllianceEnabled,
         score: state.score,
         matchHistory: state.matchHistory,
