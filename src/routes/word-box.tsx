@@ -19,6 +19,7 @@ import {
   Info,
 } from "lucide-react";
 import type { WordEntry } from "@/data/categories";
+import { getTempStorage } from "@/lib/temp-storage";
 
 export const Route = createFileRoute("/word-box")({
   component: WordBoxComponent,
@@ -198,6 +199,19 @@ function WordBoxComponent() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const selectedCategory = g.customCategories.find((c) => c.id === selectedCatId);
+
+  // Used words from temporary local storage (words that already came in recent games)
+  const usedWordsSet = useMemo(() => {
+    const storage = getTempStorage();
+    return new Set((storage.usedWords || []).map((w) => w.trim().toLowerCase()));
+  }, [selectedCatId, editingWords.length]);
+
+  const usedInCurrentCount = useMemo(
+    () =>
+      editingWords.filter((w) => w.word.trim() && usedWordsSet.has(w.word.trim().toLowerCase()))
+        .length,
+    [editingWords, usedWordsSet],
+  );
 
   // Parse status for the import modal in real time
   const parseStatus = useMemo(() => {
@@ -556,8 +570,13 @@ function WordBoxComponent() {
                   <h2 className="font-display text-xl font-extrabold text-foreground">
                     {selectedCategory.name}
                   </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {editingWords.length} words & hints in list
+                  <p className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
+                    <span>{editingWords.length} words & hints in list</span>
+                    {usedInCurrentCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 text-red-600 dark:text-red-400 px-2 py-0.5 text-[10px] font-extrabold">
+                        {usedInCurrentCount} already played
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -646,6 +665,9 @@ function WordBoxComponent() {
 
                       const showValidationError =
                         hasInputs && (isWordEmpty || isClue1Empty || isClue2Empty);
+                      const isUsed = Boolean(
+                        w.word.trim() && usedWordsSet.has(w.word.trim().toLowerCase()),
+                      );
 
                       return (
                         <tr
@@ -655,7 +677,9 @@ function WordBoxComponent() {
                               ? "bg-primary/5"
                               : showValidationError
                                 ? "bg-destructive/5"
-                                : "hover:bg-secondary/20"
+                                : isUsed
+                                  ? "bg-red-500/10 hover:bg-red-500/15"
+                                  : "hover:bg-secondary/20"
                           }`}
                         >
                           {/* Selection Checkbox */}
