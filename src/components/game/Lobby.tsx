@@ -28,6 +28,8 @@ import {
   Repeat,
   Radio,
   Handshake,
+  Flashlight,
+  MicOff,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useGame } from "@/lib/game-store";
@@ -597,6 +599,36 @@ export function Lobby() {
                     return;
                   }
                   g.setJammerEnabled(b);
+                }}
+              />
+
+              {/* The Interrogator */}
+              <ToggleRow
+                icon={<Flashlight className="h-5 w-5 text-orange-500" />}
+                title="THE INTERROGATOR 🔦"
+                subtitle="Crewmate or Impostor. Can pick 1 player during discussion and ask them one direct Yes/No question about the word."
+                checked={g.interrogatorEnabled}
+                onChange={(b) => {
+                  if (isOnline && !isHost) {
+                    toast.info("Only the Host can change this option");
+                    return;
+                  }
+                  g.setInterrogatorEnabled(b);
+                }}
+              />
+
+              {/* The Silencer */}
+              <ToggleRow
+                icon={<MicOff className="h-5 w-5 text-rose-500" />}
+                title="THE SILENCER 🤐"
+                subtitle="Crewmate or Impostor. Can pick 1 player during discussion — they cannot speak or defend themselves until voting ends."
+                checked={g.silencerEnabled}
+                onChange={(b) => {
+                  if (isOnline && !isHost) {
+                    toast.info("Only the Host can change this option");
+                    return;
+                  }
+                  g.setSilencerEnabled(b);
                 }}
               />
 

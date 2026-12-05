@@ -135,10 +135,11 @@ export function selectAndMarkWord(pool: { entry: WordEntry; cat: string }[]): {
 }
 
 /**
- * Selects imposter(s) with random fair probability:
- * 1. Ensures every player gets a chance to be imposter.
- * 2. Imposter can repeat, but not in every match (players who were imposter last match receive lower probability weight).
- * 3. Imposter pairings differ every time.
+ * Selects imposter(s) with true randomness and a light anti-repeat weight:
+ * 1. Uses Fisher-Yates shuffle on the player pool so seat order never biases selection.
+ * 2. No cumulative imposter-count rotation, so all players stay unpredictable every round.
+ * 3. Players who were imposter in the immediately preceding match get a light 0.5x weight
+ *    (back-to-back repeats are still possible, just slightly less frequent).
  */
 export function selectImposters(players: string[], imposterCount: number): string[] {
   if (players.length === 0) return [];
@@ -146,66 +147,40 @@ export function selectImposters(players: string[], imposterCount: number): strin
   if (count <= 0) return [];
 
   const storage = getTempStorage();
-  const imposterCounts = storage.imposterCounts || {};
   const lastImposters = new Set(storage.lastImposters || []);
 
-  const getWeight = (p: string): number => {
-    let w = 1.0;
-    // Penalty if imposter in the immediately preceding match
-    if (lastImposters.has(p)) {
-      w *= 0.15;
-    }
-    // Boost players who have been imposter fewer times
-    const times = imposterCounts[p] || 0;
-    w /= 1 + times * 1.5;
-    return Math.max(w, 0.01);
-  };
+  // Fisher-Yates shuffle so seat order has zero influence
+  const pool = [...players];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
 
-  const tryPick = (): string[] => {
-    const pool = [...players];
-    const picked: string[] = [];
+  const getWeight = (p: string): number => (lastImposters.has(p) ? 0.5 : 1.0);
 
-    for (let c = 0; c < count; c++) {
-      if (pool.length === 0) break;
-      const weights = pool.map(getWeight);
-      const totalWeight = weights.reduce((acc, v) => acc + v, 0);
+  const picked: string[] = [];
+  for (let c = 0; c < count; c++) {
+    if (pool.length === 0) break;
+    const weights = pool.map(getWeight);
+    const totalWeight = weights.reduce((acc, v) => acc + v, 0);
 
-      let rand = Math.random() * totalWeight;
-      let selectedIdx = 0;
-      for (let i = 0; i < weights.length; i++) {
-        rand -= weights[i];
-        if (rand <= 0) {
-          selectedIdx = i;
-          break;
-        }
-      }
-
-      picked.push(pool[selectedIdx]);
-      pool.splice(selectedIdx, 1);
-    }
-    return picked;
-  };
-
-  let chosen = tryPick();
-
-  // Try to ensure pairing differs if possible (max 10 attempts)
-  if (players.length > count + 1 && lastImposters.size > 0) {
-    const lastSortedKey = [...lastImposters].sort().join(",");
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const currentSortedKey = [...chosen].sort().join(",");
-      if (currentSortedKey !== lastSortedKey) {
+    let rand = Math.random() * totalWeight;
+    let selectedIdx = pool.length - 1;
+    for (let i = 0; i < weights.length; i++) {
+      rand -= weights[i];
+      if (rand <= 0) {
+        selectedIdx = i;
         break;
       }
-      chosen = tryPick();
     }
+
+    picked.push(pool[selectedIdx]);
+    pool.splice(selectedIdx, 1);
   }
 
   // Update storage
-  storage.lastImposters = chosen;
-  for (const imp of chosen) {
-    storage.imposterCounts[imp] = (storage.imposterCounts[imp] || 0) + 1;
-  }
+  storage.lastImposters = picked;
   saveTempStorage(storage);
 
-  return chosen;
+  return picked;
 }

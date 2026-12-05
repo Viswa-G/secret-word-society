@@ -70,6 +70,8 @@ export type Room = {
     bountyHunterEnabled: boolean;
     echoEnabled?: boolean;
     jammerEnabled?: boolean;
+    interrogatorEnabled?: boolean;
+    silencerEnabled?: boolean;
     imposterAllianceEnabled?: boolean;
   };
   players: Player[];
@@ -239,6 +241,8 @@ export function joinRoom(
         bountyHunterEnabled: true,
         echoEnabled: true,
         jammerEnabled: true,
+        interrogatorEnabled: true,
+        silencerEnabled: true,
         imposterAllianceEnabled: true,
       },
       players: [],
@@ -354,6 +358,8 @@ export function startGame(roomId: string, hostId: string) {
       bountyHunterEnabled: room.settings.bountyHunterEnabled ?? true,
       echoEnabled: room.settings.echoEnabled ?? true,
       jammerEnabled: room.settings.jammerEnabled ?? true,
+      interrogatorEnabled: room.settings.interrogatorEnabled ?? true,
+      silencerEnabled: room.settings.silencerEnabled ?? true,
       availableClues: clueHints,
     },
   );
@@ -453,7 +459,11 @@ export function markReady(roomId: string, playerId: string) {
       ((room.settings.echoEnabled ?? true) &&
         room.assignments.some((a) => a.specialRole === "echo")) ||
       ((room.settings.jammerEnabled ?? true) &&
-        room.assignments.some((a) => a.specialRole === "jammer"));
+        room.assignments.some((a) => a.specialRole === "jammer")) ||
+      ((room.settings.interrogatorEnabled ?? true) &&
+        room.assignments.some((a) => a.specialRole === "interrogator")) ||
+      ((room.settings.silencerEnabled ?? true) &&
+        room.assignments.some((a) => a.specialRole === "silencer"));
     if (hasSpecialReveal) {
       room.phase = "initiator";
     } else {
@@ -827,6 +837,8 @@ export function updateSettings(
     bountyHunterEnabled?: boolean;
     echoEnabled?: boolean;
     jammerEnabled?: boolean;
+    interrogatorEnabled?: boolean;
+    silencerEnabled?: boolean;
     imposterAllianceEnabled?: boolean;
   },
 ) {
@@ -843,6 +855,8 @@ export function updateSettings(
     bountyHunterEnabled: settings.bountyHunterEnabled ?? room.settings.bountyHunterEnabled ?? true,
     echoEnabled: settings.echoEnabled ?? room.settings.echoEnabled ?? true,
     jammerEnabled: settings.jammerEnabled ?? room.settings.jammerEnabled ?? true,
+    interrogatorEnabled: settings.interrogatorEnabled ?? room.settings.interrogatorEnabled ?? true,
+    silencerEnabled: settings.silencerEnabled ?? room.settings.silencerEnabled ?? true,
     imposterAllianceEnabled:
       settings.imposterAllianceEnabled ?? room.settings.imposterAllianceEnabled ?? true,
   };
