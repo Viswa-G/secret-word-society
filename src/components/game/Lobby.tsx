@@ -66,6 +66,7 @@ export function Lobby() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState(g.localPlayer.name);
   const [isMuted, setIsMuted] = useState(() => sounds.isMuted());
+  const [rolesExpanded, setRolesExpanded] = useState(false);
 
   // Auto-connect if gameMode is online and roomId is present
   useEffect(() => {
@@ -223,46 +224,48 @@ export function Lobby() {
         )}
 
         <div className="mt-8 space-y-4">
-          {/* Player Profile Setup */}
-          <div className="rounded-2xl bg-card p-4 card-shadow flex items-center justify-between border-2 border-dashed border-primary/20">
-            <div className="flex items-center gap-3">
-              <button
-                onClick={cycleAvatar}
-                className="h-14 w-14 rounded-full bg-secondary flex items-center justify-center text-3xl hover:scale-105 active:scale-95 transition"
-                title="Tap to change avatar"
-              >
-                {g.localPlayer.avatar}
-              </button>
-              <div>
-                <p className="text-[10px] font-bold text-muted-foreground tracking-wider">
-                  YOUR IDENTITY (TAP NAME TO EDIT)
-                </p>
-                {isEditingName ? (
-                  <input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    onBlur={saveName}
-                    onKeyDown={(e) => e.key === "Enter" && saveName()}
-                    className="font-display text-lg font-bold bg-transparent border-b-2 border-primary outline-none py-0.5 max-w-45 text-foreground"
-                    autoFocus
-                  />
-                ) : (
-                  <button
-                    onClick={() => {
-                      setEditName(g.localPlayer.name);
-                      setIsEditingName(true);
-                    }}
-                    className="font-display text-lg font-bold flex items-center gap-1.5 text-foreground hover:text-primary transition text-left"
-                  >
-                    {g.localPlayer.name} <Pencil className="h-4 w-4 text-muted-foreground/60" />
-                  </button>
-                )}
+          {/* Player Profile Setup (Online Mode only) */}
+          {isOnline && (
+            <div className="rounded-2xl bg-card p-4 card-shadow flex items-center justify-between border-2 border-dashed border-primary/20">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={cycleAvatar}
+                  className="h-14 w-14 rounded-full bg-secondary flex items-center justify-center text-3xl hover:scale-105 active:scale-95 transition"
+                  title="Tap to change avatar"
+                >
+                  {g.localPlayer.avatar}
+                </button>
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground tracking-wider">
+                    YOUR IDENTITY (TAP NAME TO EDIT)
+                  </p>
+                  {isEditingName ? (
+                    <input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onBlur={saveName}
+                      onKeyDown={(e) => e.key === "Enter" && saveName()}
+                      className="font-display text-lg font-bold bg-transparent border-b-2 border-primary outline-none py-0.5 max-w-45 text-foreground"
+                      autoFocus
+                    />
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setEditName(g.localPlayer.name);
+                        setIsEditingName(true);
+                      }}
+                      className="font-display text-lg font-bold flex items-center gap-1.5 text-foreground hover:text-primary transition text-left"
+                    >
+                      {g.localPlayer.name} <Pencil className="h-4 w-4 text-muted-foreground/60" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="text-[10px] bg-secondary font-extrabold px-2.5 py-1 rounded-full text-foreground/70 uppercase">
+                You
               </div>
             </div>
-            <div className="text-[10px] bg-secondary font-extrabold px-2.5 py-1 rounded-full text-foreground/70 uppercase">
-              You
-            </div>
-          </div>
+          )}
 
           {/* Game Mode */}
           <Section icon="🎮" title="GAME MODE">
@@ -500,154 +503,230 @@ export function Lobby() {
             }}
           />
 
-          {/* Special Roles Section */}
-          <div className="pt-2">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <span className="font-display text-xs font-extrabold tracking-wider text-muted-foreground uppercase flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-pink" /> SPECIAL ROLES
-              </span>
-              <span className="text-[10px] font-bold text-muted-foreground/70 bg-secondary/80 px-2 py-0.5 rounded-full">
-                Independent Toggles
-              </span>
-            </div>
+          {/* Special Roles Collapsible Section */}
+          {(() => {
+            const roleToggles = [
+              g.guardianAngelEnabled,
+              g.initiatorEnabled,
+              g.extraVoterEnabled,
+              g.bountyHunterEnabled,
+              g.echoEnabled,
+              g.jammerEnabled,
+              g.interrogatorEnabled,
+              g.silencerEnabled,
+              g.imposterAllianceEnabled,
+            ];
+            const activeRoleCount = roleToggles.filter(Boolean).length;
+            const totalRoleCount = roleToggles.length;
+            const allEnabled = activeRoleCount === totalRoleCount;
 
-            <div className="space-y-3">
-              {/* Guardian Angel */}
-              <ToggleRow
-                icon={<span className="text-xl">👼</span>}
-                title="GUARDIAN ANGEL 👼"
-                subtitle="Crewmate only. Sees an impostor's clue and defends them during discussion so others don't vote them out."
-                checked={g.guardianAngelEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setGuardianAngelEnabled(b);
-                }}
-              />
+            const setAllRoles = (enabled: boolean) => {
+              if (isOnline && !isHost) {
+                toast.info("Only the Host can change this option");
+                return;
+              }
+              sounds.playTap();
+              g.setGuardianAngelEnabled(enabled);
+              g.setInitiatorEnabled(enabled);
+              g.setExtraVoterEnabled(enabled);
+              g.setBountyHunterEnabled(enabled);
+              g.setEchoEnabled(enabled);
+              g.setJammerEnabled(enabled);
+              g.setInterrogatorEnabled(enabled);
+              g.setSilencerEnabled(enabled);
+              g.setImposterAllianceEnabled(enabled);
+            };
 
-              {/* The Initiator */}
-              <ToggleRow
-                icon={<Zap className="h-5 w-5 text-yellow" />}
-                title="THE INITIATOR ⚡"
-                subtitle="Crewmate or Impostor. Revealed after cards are viewed; chooses which player speaks first."
-                checked={g.initiatorEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setInitiatorEnabled(b);
-                }}
-              />
+            return (
+              <div className="pt-1">
+                <div className="rounded-2xl bg-card p-3.5 card-shadow flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playTap();
+                      setRolesExpanded((prev) => !prev);
+                    }}
+                    className="flex-1 flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-9 w-9 rounded-xl bg-pink/15 flex items-center justify-center shrink-0">
+                        <Sparkles className="h-5 w-5 text-pink" />
+                      </div>
+                      <div>
+                        <span className="font-display text-sm font-extrabold tracking-wide text-foreground block">
+                          SPECIAL ROLES
+                        </span>
+                        <span className="text-[11px] font-semibold text-muted-foreground">
+                          {activeRoleCount}/{totalRoleCount} Active
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-extrabold text-pink bg-pink/10 border border-pink/25 px-2.5 py-0.5 rounded-full">
+                        {rolesExpanded ? "Hide" : "Customize"}
+                      </span>
+                      {rolesExpanded ? (
+                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                      )}
+                    </div>
+                  </button>
+                </div>
 
-              {/* The Extra Voter */}
-              <ToggleRow
-                icon={<Vote className="h-5 w-5 text-pink" />}
-                title="THE EXTRA VOTER 🗳️"
-                subtitle="Crewmate or Impostor. Gets an extra vote during voting (for the same or different player)."
-                checked={g.extraVoterEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setExtraVoterEnabled(b);
-                }}
-              />
+                {rolesExpanded && (
+                  <div className="mt-2.5 space-y-3 animate-in fade-in">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                        Toggle Individual Roles
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setAllRoles(!allEnabled)}
+                        className="text-[11px] font-extrabold text-foreground bg-secondary hover:bg-secondary/80 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                      >
+                        {allEnabled ? "Turn All Off" : "Turn All On"}
+                      </button>
+                    </div>
+                    {/* Guardian Angel */}
+                    <ToggleRow
+                      icon={<span className="text-xl">👼</span>}
+                      title="GUARDIAN ANGEL 👼"
+                      subtitle="Crewmate only. Sees an impostor's clue and defends them during discussion so others don't vote them out."
+                      checked={g.guardianAngelEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setGuardianAngelEnabled(b);
+                      }}
+                    />
 
-              {/* The Bounty Hunter */}
-              <ToggleRow
-                icon={<Target className="h-5 w-5 text-red-500" />}
-                title="BOUNTY HUNTER 🎯"
-                subtitle="Crewmate only. Secretly assigned a bounty target to convince everyone to vote out."
-                checked={g.bountyHunterEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setBountyHunterEnabled(b);
-                }}
-              />
+                    {/* The Initiator */}
+                    <ToggleRow
+                      icon={<Zap className="h-5 w-5 text-yellow" />}
+                      title="THE INITIATOR ⚡"
+                      subtitle="Crewmate or Impostor. Revealed after cards are viewed; chooses which player speaks first."
+                      checked={g.initiatorEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setInitiatorEnabled(b);
+                      }}
+                    />
 
-              {/* The Echo */}
-              <ToggleRow
-                icon={<Repeat className="h-5 w-5 text-emerald-500" />}
-                title="THE ECHO 🔁"
-                subtitle="Crewmate or Impostor. Can give an extra clue to prove innocence, or force any player to give an immediate second clue."
-                checked={g.echoEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setEchoEnabled(b);
-                }}
-              />
+                    {/* The Extra Voter */}
+                    <ToggleRow
+                      icon={<Vote className="h-5 w-5 text-pink" />}
+                      title="THE EXTRA VOTER 🗳️"
+                      subtitle="Crewmate or Impostor. Gets an extra vote during voting (for the same or different player)."
+                      checked={g.extraVoterEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setExtraVoterEnabled(b);
+                      }}
+                    />
 
-              {/* The Jammer */}
-              <ToggleRow
-                icon={<Radio className="h-5 w-5 text-cyan-500" />}
-                title="THE JAMMER 📡"
-                subtitle="Crewmate or Impostor. Can skip giving their own clue, or jam any player to skip their clue this round."
-                checked={g.jammerEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setJammerEnabled(b);
-                }}
-              />
+                    {/* The Bounty Hunter */}
+                    <ToggleRow
+                      icon={<Target className="h-5 w-5 text-red-500" />}
+                      title="BOUNTY HUNTER 🎯"
+                      subtitle="Crewmate only. Secretly assigned a bounty target to convince everyone to vote out."
+                      checked={g.bountyHunterEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setBountyHunterEnabled(b);
+                      }}
+                    />
 
-              {/* The Interrogator */}
-              <ToggleRow
-                icon={<Flashlight className="h-5 w-5 text-orange-500" />}
-                title="THE INTERROGATOR 🔦"
-                subtitle="Crewmate or Impostor. Can pick 1 player during discussion and ask them one direct Yes/No question about the word."
-                checked={g.interrogatorEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setInterrogatorEnabled(b);
-                }}
-              />
+                    {/* The Echo */}
+                    <ToggleRow
+                      icon={<Repeat className="h-5 w-5 text-emerald-500" />}
+                      title="THE ECHO 🔁"
+                      subtitle="Crewmate or Impostor. Can give an extra clue to prove innocence, or force any player to give an immediate second clue."
+                      checked={g.echoEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setEchoEnabled(b);
+                      }}
+                    />
 
-              {/* The Silencer */}
-              <ToggleRow
-                icon={<MicOff className="h-5 w-5 text-rose-500" />}
-                title="THE SILENCER 🤐"
-                subtitle="Crewmate or Impostor. Can pick 1 player during discussion — they cannot speak or defend themselves until voting ends."
-                checked={g.silencerEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setSilencerEnabled(b);
-                }}
-              />
+                    {/* The Jammer */}
+                    <ToggleRow
+                      icon={<Radio className="h-5 w-5 text-cyan-500" />}
+                      title="THE JAMMER 📡"
+                      subtitle="Crewmate or Impostor. Can skip giving their own clue, or jam any player to skip their clue this round."
+                      checked={g.jammerEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setJammerEnabled(b);
+                      }}
+                    />
 
-              {/* Impostor Alliance */}
-              <ToggleRow
-                icon={<Handshake className="h-5 w-5 text-indigo-500" />}
-                title="IMPOSTOR ALLIANCE 🤝"
-                subtitle="When 3+ impostors are chosen, 2 are secretly connected as partners while others stay rogue. (With 2 impostors, both remain blind for balance.)"
-                checked={g.imposterAllianceEnabled}
-                onChange={(b) => {
-                  if (isOnline && !isHost) {
-                    toast.info("Only the Host can change this option");
-                    return;
-                  }
-                  g.setImposterAllianceEnabled(b);
-                }}
-              />
-            </div>
-          </div>
+                    {/* The Interrogator */}
+                    <ToggleRow
+                      icon={<Flashlight className="h-5 w-5 text-orange-500" />}
+                      title="THE INTERROGATOR 🔦"
+                      subtitle="Crewmate or Impostor. Can pick 1 player during discussion and ask them one direct Yes/No question about the word."
+                      checked={g.interrogatorEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setInterrogatorEnabled(b);
+                      }}
+                    />
+
+                    {/* The Silencer */}
+                    <ToggleRow
+                      icon={<MicOff className="h-5 w-5 text-rose-500" />}
+                      title="THE SILENCER 🤐"
+                      subtitle="Crewmate or Impostor. Can pick 1 player during discussion — they cannot speak or defend themselves until voting ends."
+                      checked={g.silencerEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setSilencerEnabled(b);
+                      }}
+                    />
+
+                    {/* Impostor Alliance */}
+                    <ToggleRow
+                      icon={<Handshake className="h-5 w-5 text-indigo-500" />}
+                      title="IMPOSTOR ALLIANCE 🤝"
+                      subtitle="When 3+ impostors are chosen, 2 are secretly connected as partners while others stay rogue. (With 2 impostors, both remain blind for balance.)"
+                      checked={g.imposterAllianceEnabled}
+                      onChange={(b) => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        g.setImposterAllianceEnabled(b);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       </div>
 

@@ -669,6 +669,23 @@ export function RevealScreen() {
       </div>
 
       <div className="mx-auto w-full max-w-md flex-1 px-4 flex flex-col items-center justify-center pb-6">
+        {/* Progress Pill */}
+        {!isOnline && g.assignments.length > 0 && (
+          <div className="mb-3 flex items-center gap-2 rounded-full bg-secondary/90 border border-border/60 px-3.5 py-1 text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
+            <span>
+              Card {g.currentPlayerIndex + 1} of {g.assignments.length}
+            </span>
+            {g.currentPlayerIndex < g.assignments.length - 1 && (
+              <>
+                <span className="text-muted-foreground/40">•</span>
+                <span className="text-foreground/80">
+                  Next: {g.assignments[g.currentPlayerIndex + 1]?.playerName}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
         {/* 3D Perspective Card Container */}
         <div
           className="relative w-full aspect-3/4 max-h-[60vh] select-none touch-none"
@@ -1015,6 +1032,14 @@ export function RevealScreen() {
                   </div>
                 )}
               </div>
+
+              {g.category && (
+                <div className="absolute bottom-5 left-0 right-0 flex justify-center pointer-events-none">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 border border-foreground/15 px-3 py-1 text-[11px] font-extrabold text-foreground/75 uppercase tracking-wider">
+                    📁 {g.category}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1117,7 +1142,9 @@ export function RevealScreen() {
                   )
                 ) : (
                   <>
-                    <Play className="h-5 w-5 fill-current" /> NEXT PLAYER
+                    <Play className="h-5 w-5 fill-current" /> PASS TO{" "}
+                    {g.assignments[g.currentPlayerIndex + 1]?.playerName?.toUpperCase() ||
+                      "NEXT PLAYER"}
                   </>
                 )}
               </button>
