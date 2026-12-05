@@ -81,6 +81,7 @@ type GameState = {
   // Lobby / Config
   gameMode: "classic" | "online";
   players: string[]; // for classic mode names
+  inactivePlayers: string[]; // players sitting out in classic mode
   categories: string[]; // selected category ids
   customCategories: Category[]; // custom category & words database
   imposterCount: number;
@@ -132,6 +133,7 @@ type GameState = {
   removePlayer: (i: number) => void;
   updatePlayer: (i: number, name: string) => void;
   movePlayer: (from: number, to: number) => void;
+  togglePlayerActive: (name: string) => void;
   setCategories: (c: string[]) => void;
   toggleCategory: (id: string) => void;
   setCustomCategories: (cats: Category[]) => void;
@@ -268,6 +270,7 @@ export const useGame = create<GameState>()(
     (set, get) => ({
       gameMode: "classic",
       players: ["Yuvan", "Viswa", "Vinay", "Zoro", "Abinesh", "Dhilip"],
+      inactivePlayers: [],
       categories: ["everyday", "foods"],
       customCategories: CATEGORIES,
       imposterCount: 1,
@@ -333,11 +336,19 @@ export const useGame = create<GameState>()(
         if (!n) return;
         set({ players: [...get().players, n] });
       },
-      removePlayer: (i) => set({ players: get().players.filter((_, idx) => idx !== i) }),
+      removePlayer: (i) => {
+        const target = get().players[i];
+        set({
+          players: get().players.filter((_, idx) => idx !== i),
+          inactivePlayers: get().inactivePlayers.filter((p) => p !== target),
+        });
+      },
       updatePlayer: (i, name) => {
         const players = [...get().players];
+        const oldName = players[i];
         players[i] = name;
-        set({ players });
+        const inactivePlayers = get().inactivePlayers.map((p) => (p === oldName ? name : p));
+        set({ players, inactivePlayers });
       },
       movePlayer: (from, to) => {
         const players = [...get().players];
@@ -345,6 +356,19 @@ export const useGame = create<GameState>()(
         const [moved] = players.splice(from, 1);
         players.splice(to, 0, moved);
         set({ players });
+      },
+      togglePlayerActive: (name) => {
+        const { players, inactivePlayers, imposterCount } = get();
+        const isInactive = inactivePlayers.includes(name);
+        const nextInactive = isInactive
+          ? inactivePlayers.filter((p) => p !== name)
+          : [...inactivePlayers, name];
+        const activeCount = players.filter((p) => !nextInactive.includes(p)).length;
+        const maxImposters = Math.max(1, Math.floor((activeCount - 1) / 3) + 1);
+        set({
+          inactivePlayers: nextInactive,
+          imposterCount: Math.min(imposterCount, maxImposters),
+        });
       },
       setCategories: (c) => set({ categories: c }),
       toggleCategory: (id) => {
@@ -769,8 +793,9 @@ export const useGame = create<GameState>()(
           return;
         }
 
-        const { players, categories, imposterCount, imposterHintEnabled } = get();
-        if (players.length < 3) return;
+        const { players, inactivePlayers, categories, imposterCount, imposterHintEnabled } = get();
+        const activePlayers = players.filter((p) => !inactivePlayers.includes(p));
+        if (activePlayers.length < 3) return;
 
         const pool: { entry: WordEntry; cat: string }[] = [];
         for (const cid of categories) {
@@ -783,21 +808,22 @@ export const useGame = create<GameState>()(
         const word = chosen.entry.word;
         const clues = chosen.entry.clues;
 
-        const chosenImposterNames = new Set(selectImposters(players, imposterCount));
+        const effectiveImposterCount = Math.min(imposterCount, activePlayers.length - 1);
+        const chosenImposterNames = new Set(selectImposters(activePlayers, effectiveImposterCount));
 
         // In classic mode, passing follows the circle seating order arranged in lobby
         const playOrder =
           get().gameMode === "classic"
-            ? Array.from({ length: players.length }, (_, i) => i)
-            : shuffleIndexes(players.length);
+            ? Array.from({ length: activePlayers.length }, (_, i) => i)
+            : shuffleIndexes(activePlayers.length);
 
         const assignments: Assignment[] = playOrder.map((pi, seatIdx) => {
-          const playerName = players[pi];
+          const playerName = activePlayers[pi];
           const isImposter = chosenImposterNames.has(playerName);
           let clue: string | undefined;
           if (isImposter && imposterHintEnabled) {
             const imposterSeats = playOrder
-              .map((p, idx) => ({ name: players[p], idx }))
+              .map((p, idx) => ({ name: activePlayers[p], idx }))
               .filter(({ name }) => chosenImposterNames.has(name));
             const myIdx = imposterSeats.findIndex((s) => s.idx === seatIdx);
             clue = clues[myIdx % clues.length];
@@ -1220,6 +1246,7 @@ export const useGame = create<GameState>()(
       partialize: (state) => ({
         gameMode: state.gameMode,
         players: state.players,
+        inactivePlayers: state.inactivePlayers,
         categories: state.categories,
         customCategories: state.customCategories,
         imposterCount: state.imposterCount,

@@ -38,7 +38,7 @@ import { sounds } from "@/lib/sounds";
 import { TimerModal } from "@/components/game/TimerModal";
 import { formatDuration } from "@/lib/utils";
 
-type Sheet = null | "players" | "categories" | "imposters" | "timer" | "menu";
+type Sheet = null | "players" | "categories" | "imposters" | "timer" | "menu" | "roles";
 
 const AVATARS = [
   "🐱",
@@ -66,7 +66,6 @@ export function Lobby() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState(g.localPlayer.name);
   const [isMuted, setIsMuted] = useState(() => sounds.isMuted());
-  const [rolesExpanded, setRolesExpanded] = useState(false);
 
   // Auto-connect if gameMode is online and roomId is present
   useEffect(() => {
@@ -81,14 +80,14 @@ export function Lobby() {
   const me = isOnline ? g.onlinePlayers.find((p) => p.id === g.localPlayer.id) : null;
   const isHost = isOnline ? (me ? me.isHost : false) : true;
 
-  // Connected active players count (exclude spectators)
+  // Connected active players count (exclude spectators / benched)
   const activePlayersCount = isOnline
     ? g.onlinePlayers.filter((p) => p.connected && !p.spectator).length
-    : g.players.length;
+    : g.players.filter((p) => !g.inactivePlayers.includes(p)).length;
 
   const canStart = isOnline
     ? isHost && activePlayersCount >= 3 && g.categories.length >= 1
-    : g.players.length >= 3 && g.categories.length >= 1;
+    : activePlayersCount >= 3 && g.categories.length >= 1;
 
   const onStart = () => {
     if (isOnline) {
@@ -315,45 +314,94 @@ export function Lobby() {
           )}
 
           {/* Players */}
-          <SheetRow icon="✋" title="PLAYERS" onClick={() => setSheet("players")}>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {isOnline
-                ? g.onlinePlayers.map((p) => {
-                    const isMe = p.id === g.localPlayer.id;
-                    return (
-                      <Chip key={p.id}>
-                        <span className="text-base">{p.avatar}</span>
-                        <span
-                          className={`font-bold ${p.connected ? "text-foreground/90" : "text-muted-foreground/50 line-through"} flex items-center gap-1`}
-                        >
-                          {p.name}
-                          {isMe && (
-                            <span className="text-[10px] text-pink font-extrabold">(YOU)</span>
-                          )}
-                          {p.isHost && (
-                            <Crown className="h-3 w-3 text-yellow fill-yellow shrink-0" />
-                          )}
-                          {p.spectator && (
-                            <span className="text-[10px] font-extrabold text-muted-foreground/60">
-                              (SPEC)
-                            </span>
-                          )}
-                          {!p.connected && (
-                            <span className="text-[10px] font-extrabold text-destructive/80">
-                              (OFF)
-                            </span>
-                          )}
-                        </span>
-                      </Chip>
-                    );
-                  })
-                : g.players.map((p, i) => (
-                    <Chip key={i}>
-                      <span className="font-bold text-foreground/90">{p}</span>
+          {isOnline ? (
+            <SheetRow icon="✋" title="PLAYERS" onClick={() => setSheet("players")}>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {g.onlinePlayers.map((p) => {
+                  const isMe = p.id === g.localPlayer.id;
+                  return (
+                    <Chip key={p.id}>
+                      <span className="text-base">{p.avatar}</span>
+                      <span
+                        className={`font-bold ${p.connected ? "text-foreground/90" : "text-muted-foreground/50 line-through"} flex items-center gap-1`}
+                      >
+                        {p.name}
+                        {isMe && (
+                          <span className="text-[10px] text-pink font-extrabold">(YOU)</span>
+                        )}
+                        {p.isHost && <Crown className="h-3 w-3 text-yellow fill-yellow shrink-0" />}
+                        {p.spectator && (
+                          <span className="text-[10px] font-extrabold text-muted-foreground/60">
+                            (SPEC)
+                          </span>
+                        )}
+                        {!p.connected && (
+                          <span className="text-[10px] font-extrabold text-destructive/80">
+                            (OFF)
+                          </span>
+                        )}
+                      </span>
                     </Chip>
-                  ))}
+                  );
+                })}
+              </div>
+            </SheetRow>
+          ) : (
+            <div className="rounded-2xl bg-card p-4 card-shadow">
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playTap();
+                  setSheet("players");
+                }}
+                className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
+              >
+                <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-foreground/70">
+                  <span className="text-base">✋</span> PLAYERS{" "}
+                  <span className="text-[11px] font-bold text-muted-foreground">
+                    ({activePlayersCount}/{g.players.length})
+                  </span>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+              </button>
+
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {(() => {
+                  let activeSeat = 0;
+                  return g.players.map((p, i) => {
+                    const isActive = !g.inactivePlayers.includes(p);
+                    if (isActive) activeSeat++;
+                    return (
+                      <button
+                        key={`${p}-${i}`}
+                        type="button"
+                        onClick={() => {
+                          if (isActive && activePlayersCount <= 3) {
+                            toast.info("Need at least 3 active players");
+                            return;
+                          }
+                          sounds.playTap();
+                          g.togglePlayerActive(p);
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border transition active:scale-95 cursor-pointer outline-none ${
+                          isActive
+                            ? "bg-secondary/80 border-border text-foreground shadow-2xs"
+                            : "bg-secondary/30 border-border/40 text-muted-foreground opacity-45 hover:opacity-70"
+                        }`}
+                      >
+                        {isActive && (
+                          <span className="text-[10px] font-black text-muted-foreground">
+                            #{activeSeat}
+                          </span>
+                        )}
+                        <span>{p}</span>
+                      </button>
+                    );
+                  });
+                })()}
+              </div>
             </div>
-          </SheetRow>
+          )}
 
           {/* Categories */}
           <SheetRow
@@ -505,225 +553,116 @@ export function Lobby() {
 
           {/* Special Roles Collapsible Section */}
           {(() => {
-            const roleToggles = [
-              g.guardianAngelEnabled,
-              g.initiatorEnabled,
-              g.extraVoterEnabled,
-              g.bountyHunterEnabled,
-              g.echoEnabled,
-              g.jammerEnabled,
-              g.interrogatorEnabled,
-              g.silencerEnabled,
-              g.imposterAllianceEnabled,
+            const roleItems = [
+              {
+                key: "guardian_angel",
+                emoji: "👼",
+                label: "Guardian Angel",
+                enabled: g.guardianAngelEnabled,
+                toggle: () => g.setGuardianAngelEnabled(!g.guardianAngelEnabled),
+              },
+              {
+                key: "initiator",
+                emoji: "⚡",
+                label: "Initiator",
+                enabled: g.initiatorEnabled,
+                toggle: () => g.setInitiatorEnabled(!g.initiatorEnabled),
+              },
+              {
+                key: "extra_voter",
+                emoji: "🗳️",
+                label: "Extra Voter",
+                enabled: g.extraVoterEnabled,
+                toggle: () => g.setExtraVoterEnabled(!g.extraVoterEnabled),
+              },
+              {
+                key: "bounty_hunter",
+                emoji: "🎯",
+                label: "Bounty Hunter",
+                enabled: g.bountyHunterEnabled,
+                toggle: () => g.setBountyHunterEnabled(!g.bountyHunterEnabled),
+              },
+              {
+                key: "echo",
+                emoji: "🔁",
+                label: "Echo",
+                enabled: g.echoEnabled,
+                toggle: () => g.setEchoEnabled(!g.echoEnabled),
+              },
+              {
+                key: "jammer",
+                emoji: "📡",
+                label: "Jammer",
+                enabled: g.jammerEnabled,
+                toggle: () => g.setJammerEnabled(!g.jammerEnabled),
+              },
+              {
+                key: "interrogator",
+                emoji: "🔦",
+                label: "Interrogator",
+                enabled: g.interrogatorEnabled,
+                toggle: () => g.setInterrogatorEnabled(!g.interrogatorEnabled),
+              },
+              {
+                key: "silencer",
+                emoji: "🤐",
+                label: "Silencer",
+                enabled: g.silencerEnabled,
+                toggle: () => g.setSilencerEnabled(!g.silencerEnabled),
+              },
+              {
+                key: "alliance",
+                emoji: "🤝",
+                label: "Alliance",
+                enabled: g.imposterAllianceEnabled,
+                toggle: () => g.setImposterAllianceEnabled(!g.imposterAllianceEnabled),
+              },
             ];
-            const activeRoleCount = roleToggles.filter(Boolean).length;
-            const totalRoleCount = roleToggles.length;
-            const allEnabled = activeRoleCount === totalRoleCount;
-
-            const setAllRoles = (enabled: boolean) => {
-              if (isOnline && !isHost) {
-                toast.info("Only the Host can change this option");
-                return;
-              }
-              sounds.playTap();
-              g.setGuardianAngelEnabled(enabled);
-              g.setInitiatorEnabled(enabled);
-              g.setExtraVoterEnabled(enabled);
-              g.setBountyHunterEnabled(enabled);
-              g.setEchoEnabled(enabled);
-              g.setJammerEnabled(enabled);
-              g.setInterrogatorEnabled(enabled);
-              g.setSilencerEnabled(enabled);
-              g.setImposterAllianceEnabled(enabled);
-            };
+            const activeCount = roleItems.filter((r) => r.enabled).length;
 
             return (
-              <div className="pt-1">
-                <div className="rounded-2xl bg-card p-3.5 card-shadow flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sounds.playTap();
-                      setRolesExpanded((prev) => !prev);
-                    }}
-                    className="flex-1 flex items-center justify-between gap-2 text-left cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-9 w-9 rounded-xl bg-pink/15 flex items-center justify-center shrink-0">
-                        <Sparkles className="h-5 w-5 text-pink" />
-                      </div>
-                      <div>
-                        <span className="font-display text-sm font-extrabold tracking-wide text-foreground block">
-                          SPECIAL ROLES
-                        </span>
-                        <span className="text-[11px] font-semibold text-muted-foreground">
-                          {activeRoleCount}/{totalRoleCount} Active
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-extrabold text-pink bg-pink/10 border border-pink/25 px-2.5 py-0.5 rounded-full">
-                        {rolesExpanded ? "Hide" : "Customize"}
-                      </span>
-                      {rolesExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                      )}
-                    </div>
-                  </button>
-                </div>
-
-                {rolesExpanded && (
-                  <div className="mt-2.5 space-y-3 animate-in fade-in">
-                    <div className="flex items-center justify-between px-1">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
-                        Toggle Individual Roles
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setAllRoles(!allEnabled)}
-                        className="text-[11px] font-extrabold text-foreground bg-secondary hover:bg-secondary/80 px-2.5 py-1 rounded-lg transition cursor-pointer"
-                      >
-                        {allEnabled ? "Turn All Off" : "Turn All On"}
-                      </button>
-                    </div>
-                    {/* Guardian Angel */}
-                    <ToggleRow
-                      icon={<span className="text-xl">👼</span>}
-                      title="GUARDIAN ANGEL 👼"
-                      subtitle="Crewmate only. Sees an impostor's clue and defends them during discussion so others don't vote them out."
-                      checked={g.guardianAngelEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setGuardianAngelEnabled(b);
-                      }}
-                    />
-
-                    {/* The Initiator */}
-                    <ToggleRow
-                      icon={<Zap className="h-5 w-5 text-yellow" />}
-                      title="THE INITIATOR ⚡"
-                      subtitle="Crewmate or Impostor. Revealed after cards are viewed; chooses which player speaks first."
-                      checked={g.initiatorEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setInitiatorEnabled(b);
-                      }}
-                    />
-
-                    {/* The Extra Voter */}
-                    <ToggleRow
-                      icon={<Vote className="h-5 w-5 text-pink" />}
-                      title="THE EXTRA VOTER 🗳️"
-                      subtitle="Crewmate or Impostor. Gets an extra vote during voting (for the same or different player)."
-                      checked={g.extraVoterEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setExtraVoterEnabled(b);
-                      }}
-                    />
-
-                    {/* The Bounty Hunter */}
-                    <ToggleRow
-                      icon={<Target className="h-5 w-5 text-red-500" />}
-                      title="BOUNTY HUNTER 🎯"
-                      subtitle="Crewmate only. Secretly assigned a bounty target to convince everyone to vote out."
-                      checked={g.bountyHunterEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setBountyHunterEnabled(b);
-                      }}
-                    />
-
-                    {/* The Echo */}
-                    <ToggleRow
-                      icon={<Repeat className="h-5 w-5 text-emerald-500" />}
-                      title="THE ECHO 🔁"
-                      subtitle="Crewmate or Impostor. Can give an extra clue to prove innocence, or force any player to give an immediate second clue."
-                      checked={g.echoEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setEchoEnabled(b);
-                      }}
-                    />
-
-                    {/* The Jammer */}
-                    <ToggleRow
-                      icon={<Radio className="h-5 w-5 text-cyan-500" />}
-                      title="THE JAMMER 📡"
-                      subtitle="Crewmate or Impostor. Can skip giving their own clue, or jam any player to skip their clue this round."
-                      checked={g.jammerEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setJammerEnabled(b);
-                      }}
-                    />
-
-                    {/* The Interrogator */}
-                    <ToggleRow
-                      icon={<Flashlight className="h-5 w-5 text-orange-500" />}
-                      title="THE INTERROGATOR 🔦"
-                      subtitle="Crewmate or Impostor. Can pick 1 player during discussion and ask them one direct Yes/No question about the word."
-                      checked={g.interrogatorEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setInterrogatorEnabled(b);
-                      }}
-                    />
-
-                    {/* The Silencer */}
-                    <ToggleRow
-                      icon={<MicOff className="h-5 w-5 text-rose-500" />}
-                      title="THE SILENCER 🤐"
-                      subtitle="Crewmate or Impostor. Can pick 1 player during discussion — they cannot speak or defend themselves until voting ends."
-                      checked={g.silencerEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setSilencerEnabled(b);
-                      }}
-                    />
-
-                    {/* Impostor Alliance */}
-                    <ToggleRow
-                      icon={<Handshake className="h-5 w-5 text-indigo-500" />}
-                      title="IMPOSTOR ALLIANCE 🤝"
-                      subtitle="When 3+ impostors are chosen, 2 are secretly connected as partners while others stay rogue. (With 2 impostors, both remain blind for balance.)"
-                      checked={g.imposterAllianceEnabled}
-                      onChange={(b) => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        g.setImposterAllianceEnabled(b);
-                      }}
-                    />
+              <div className="rounded-2xl bg-card p-4 card-shadow">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sounds.playTap();
+                    setSheet("roles");
+                  }}
+                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
+                >
+                  <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-foreground/70">
+                    <Sparkles className="h-4.5 w-4.5 text-pink shrink-0" /> SPECIAL ROLES{" "}
+                    <span className="text-[11px] font-bold text-muted-foreground">
+                      ({activeCount}/{roleItems.length})
+                    </span>
                   </div>
-                )}
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+                </button>
+
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {roleItems.map((r) => (
+                    <button
+                      key={r.key}
+                      type="button"
+                      onClick={() => {
+                        if (isOnline && !isHost) {
+                          toast.info("Only the Host can change this option");
+                          return;
+                        }
+                        sounds.playTap();
+                        r.toggle();
+                      }}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border transition active:scale-95 cursor-pointer outline-none ${
+                        r.enabled
+                          ? "bg-pink/12 border-pink/40 text-foreground shadow-2xs"
+                          : "bg-secondary/40 border-border/50 text-muted-foreground opacity-50 hover:opacity-75"
+                      }`}
+                    >
+                      <span>{r.emoji}</span>
+                      <span>{r.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             );
           })()}
@@ -765,6 +704,9 @@ export function Lobby() {
       )}
       {sheet === "categories" && <CategoriesSheet onClose={() => setSheet(null)} />}
       {sheet === "imposters" && <ImpostersSheet onClose={() => setSheet(null)} />}
+      {sheet === "roles" && (
+        <RolesSheet onClose={() => setSheet(null)} isOnline={isOnline} isHost={isHost} />
+      )}
       {sheet === "timer" && (
         <TimerModal
           onClose={() => setSheet(null)}
@@ -1005,68 +947,92 @@ function PlayersSheet({
     );
   }
 
-  // Classic Player Sheet (with circle seating re-order)
+  // Classic Player Sheet (with circle seating re-order & active toggle)
+  const activeCount = g.players.filter((p) => !g.inactivePlayers.includes(p)).length;
   return (
     <BottomSheet
       title="SEATING ORDER & PLAYERS"
-      subtitle="Arrange in your circle seating order (clockwise passing)"
+      subtitle="Arrange circle order or tap status to sit a player out"
       onClose={onClose}
     >
       <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
-        {g.players.map((p, i) => (
-          <div key={i} className="flex items-center gap-1.5">
-            <div className="flex-1 flex items-center gap-2 rounded-2xl bg-background px-3.5 py-2.5 card-shadow border border-border/70">
-              <span className="h-6 w-6 rounded-lg bg-secondary flex items-center justify-center text-[10px] font-black text-muted-foreground shrink-0">
-                #{i + 1}
-              </span>
-              <Pencil className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
-              <input
-                value={p}
-                onChange={(e) => g.updatePlayer(i, e.target.value)}
-                className="flex-1 bg-transparent font-bold outline-none text-sm text-foreground"
-              />
-            </div>
-
-            {/* Reorder Buttons */}
-            <div className="flex items-center gap-0.5 bg-secondary/80 rounded-xl p-0.5 border border-border/60">
-              <button
-                type="button"
-                disabled={i === 0}
-                onClick={() => {
-                  sounds.playTap();
-                  g.movePlayer(i, i - 1);
-                }}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-20 active:scale-95 transition cursor-pointer"
-                title="Move up"
-                aria-label="Move up"
+        {g.players.map((p, i) => {
+          const isActive = !g.inactivePlayers.includes(p);
+          return (
+            <div key={i} className="flex items-center gap-1.5">
+              <div
+                className={`flex-1 flex items-center gap-2 rounded-2xl bg-background px-3.5 py-2.5 card-shadow border border-border/70 transition ${
+                  isActive ? "" : "opacity-50"
+                }`}
               >
-                <ChevronUp className="h-4 w-4" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isActive && activeCount <= 3) {
+                      toast.info("Need at least 3 active players");
+                      return;
+                    }
+                    sounds.playTap();
+                    g.togglePlayerActive(p);
+                  }}
+                  className={`h-6 px-2 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0 transition cursor-pointer ${
+                    isActive
+                      ? "bg-lime/30 text-foreground border border-lime/50"
+                      : "bg-secondary text-muted-foreground border border-border"
+                  }`}
+                  title={isActive ? "Tap to sit out" : "Tap to activate"}
+                >
+                  {isActive ? `#${i + 1}` : "OUT"}
+                </button>
+                <Pencil className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                <input
+                  value={p}
+                  onChange={(e) => g.updatePlayer(i, e.target.value)}
+                  className="flex-1 bg-transparent font-bold outline-none text-sm text-foreground min-w-0"
+                />
+              </div>
+
+              {/* Reorder Buttons */}
+              <div className="flex items-center gap-0.5 bg-secondary/80 rounded-xl p-0.5 border border-border/60">
+                <button
+                  type="button"
+                  disabled={i === 0}
+                  onClick={() => {
+                    sounds.playTap();
+                    g.movePlayer(i, i - 1);
+                  }}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-20 active:scale-95 transition cursor-pointer"
+                  title="Move up"
+                  aria-label="Move up"
+                >
+                  <ChevronUp className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={i === g.players.length - 1}
+                  onClick={() => {
+                    sounds.playTap();
+                    g.movePlayer(i, i + 1);
+                  }}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-20 active:scale-95 transition cursor-pointer"
+                  title="Move down"
+                  aria-label="Move down"
+                >
+                  <ChevronDown className="h-4 w-4" />
+                </button>
+              </div>
+
               <button
-                type="button"
-                disabled={i === g.players.length - 1}
-                onClick={() => {
-                  sounds.playTap();
-                  g.movePlayer(i, i + 1);
-                }}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-20 active:scale-95 transition cursor-pointer"
-                title="Move down"
-                aria-label="Move down"
+                onClick={() => g.removePlayer(i)}
+                className="text-pink p-1.5 hover:bg-pink/10 rounded-xl transition cursor-pointer"
+                aria-label="Remove"
+                title="Remove player"
               >
-                <ChevronDown className="h-4 w-4" />
+                <X className="h-5 w-5" strokeWidth={2.5} />
               </button>
             </div>
-
-            <button
-              onClick={() => g.removePlayer(i)}
-              className="text-pink p-1.5 hover:bg-pink/10 rounded-xl transition cursor-pointer"
-              aria-label="Remove"
-              title="Remove player"
-            >
-              <X className="h-5 w-5" strokeWidth={2.5} />
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="mt-4 flex items-center gap-2 rounded-2xl border-2 border-yellow bg-background p-1 pl-4">
@@ -1130,12 +1096,13 @@ function CategoriesSheet({ onClose }: { onClose: () => void }) {
     </BottomSheet>
   );
 }
+
 function ImpostersSheet({ onClose }: { onClose: () => void }) {
   const g = useGame();
   const playerCount =
     g.gameMode === "online"
       ? g.onlinePlayers.filter((p) => p.connected && !p.spectator).length
-      : g.players.length;
+      : g.players.filter((p) => !g.inactivePlayers.includes(p)).length;
 
   const max = Math.max(1, Math.floor((playerCount - 1) / 3) + 1);
   const options = Array.from({ length: max }, (_, i) => i + 1);
@@ -1161,6 +1128,105 @@ function ImpostersSheet({ onClose }: { onClose: () => void }) {
             </button>
           );
         })}
+      </div>
+      <button
+        onClick={onClose}
+        className="mt-4 w-full rounded-2xl bg-foreground py-4 font-display font-extrabold text-background"
+      >
+        CONFIRM
+      </button>
+    </BottomSheet>
+  );
+}
+
+function RolesSheet({
+  onClose,
+  isOnline,
+  isHost,
+}: {
+  onClose: () => void;
+  isOnline: boolean;
+  isHost: boolean;
+}) {
+  const g = useGame();
+  const guardHost = () => {
+    if (isOnline && !isHost) {
+      toast.info("Only the Host can change this option");
+      return false;
+    }
+    return true;
+  };
+
+  return (
+    <BottomSheet
+      title="SPECIAL ROLES"
+      subtitle="Toggle roles and read what each power does."
+      onClose={onClose}
+    >
+      <div className="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
+        <ToggleRow
+          icon={<span className="text-xl">👼</span>}
+          title="GUARDIAN ANGEL 👼"
+          subtitle="Crewmate only. Sees an impostor's clue and defends them during discussion so others don't vote them out."
+          checked={g.guardianAngelEnabled}
+          onChange={(b) => guardHost() && g.setGuardianAngelEnabled(b)}
+        />
+        <ToggleRow
+          icon={<Zap className="h-5 w-5 text-yellow" />}
+          title="THE INITIATOR ⚡"
+          subtitle="Crewmate or Impostor. Revealed after cards are viewed; chooses which player speaks first."
+          checked={g.initiatorEnabled}
+          onChange={(b) => guardHost() && g.setInitiatorEnabled(b)}
+        />
+        <ToggleRow
+          icon={<Vote className="h-5 w-5 text-pink" />}
+          title="THE EXTRA VOTER 🗳️"
+          subtitle="Crewmate or Impostor. Gets 2 votes during voting (same player or different players)."
+          checked={g.extraVoterEnabled}
+          onChange={(b) => guardHost() && g.setExtraVoterEnabled(b)}
+        />
+        <ToggleRow
+          icon={<Target className="h-5 w-5 text-red-500" />}
+          title="BOUNTY HUNTER 🎯"
+          subtitle="Crewmate only. Secretly assigned a bounty target to convince everyone to vote out."
+          checked={g.bountyHunterEnabled}
+          onChange={(b) => guardHost() && g.setBountyHunterEnabled(b)}
+        />
+        <ToggleRow
+          icon={<Repeat className="h-5 w-5 text-emerald-500" />}
+          title="THE ECHO 🔁"
+          subtitle="Crewmate or Impostor. Can give an extra clue to prove innocence, or force any player to give an immediate second clue."
+          checked={g.echoEnabled}
+          onChange={(b) => guardHost() && g.setEchoEnabled(b)}
+        />
+        <ToggleRow
+          icon={<Radio className="h-5 w-5 text-cyan-500" />}
+          title="THE JAMMER 📡"
+          subtitle="Crewmate or Impostor. Can skip giving their own clue, or jam any player to skip their clue this round."
+          checked={g.jammerEnabled}
+          onChange={(b) => guardHost() && g.setJammerEnabled(b)}
+        />
+        <ToggleRow
+          icon={<Flashlight className="h-5 w-5 text-orange-500" />}
+          title="THE INTERROGATOR 🔦"
+          subtitle="Crewmate or Impostor. Can pick 1 player during discussion and ask them one direct Yes/No question about the word."
+          checked={g.interrogatorEnabled}
+          onChange={(b) => guardHost() && g.setInterrogatorEnabled(b)}
+        />
+        <ToggleRow
+          icon={<MicOff className="h-5 w-5 text-rose-500" />}
+          title="THE SILENCER 🤐"
+          subtitle="Crewmate or Impostor. Can pick 1 player during discussion — they cannot speak or defend themselves until voting ends."
+          checked={g.silencerEnabled}
+          onChange={(b) => guardHost() && g.setSilencerEnabled(b)}
+        />
+        <ToggleRow
+          icon={<Handshake className="h-5 w-5 text-indigo-500" />}
+          title="IMPOSTOR ALLIANCE 🤝"
+          subtitle="When 3+ impostors are chosen, 2 are secretly connected as partners while others stay rogue. (With 2 impostors, both remain blind for balance.)"
+          checked={g.imposterAllianceEnabled}
+          onChange={(b) => guardHost() && g.setImposterAllianceEnabled(b)}
+        />
       </div>
       <button
         onClick={onClose}
