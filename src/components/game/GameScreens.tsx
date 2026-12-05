@@ -30,6 +30,7 @@ import {
   Radio,
   Flashlight,
   MicOff,
+  ArrowRight,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
@@ -2310,8 +2311,9 @@ function OnlineResultScreen() {
                       if (!voter || !target) return null;
                       return (
                         <div key={vIdx} className="truncate flex items-center gap-1">
-                          <span>
-                            {voter.name} → {target.name}
+                          <span className="inline-flex items-center gap-1">
+                            {voter.name} <ArrowRight className="h-2.5 w-2.5 shrink-0" />{" "}
+                            {target.name}
                           </span>
                           {vote.isExtraVote && (
                             <span className="text-[8px] bg-pink/20 text-pink font-extrabold px-1 rounded">
@@ -2377,7 +2379,8 @@ function OnlineResultScreen() {
               to="/history"
               className="text-xs font-extrabold text-pink hover:text-pink/80 flex items-center gap-1.5 transition py-1"
             >
-              <History className="h-3.5 w-3.5" /> View Match History →
+              <History className="h-3.5 w-3.5" /> View Match History{" "}
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
@@ -2707,12 +2710,18 @@ function ClassicResultScreen() {
             {imposters.map((i) => i.playerName).join(", ")}
           </h2>
           {imposters.some((i) => i.clue) && (
-            <p className="mt-2 text-foreground/80 text-xs font-medium">
-              Hints:{" "}
+            <p className="mt-2 text-foreground/80 text-xs font-medium flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5">
+              <span>Hints:</span>
               {imposters
                 .filter((i) => i.clue)
-                .map((i) => `${i.playerName} → “${i.clue}”`)
-                .join(" · ")}
+                .map((i, idx) => (
+                  <span key={idx} className="inline-flex items-center gap-1">
+                    {idx > 0 && <span className="text-muted-foreground/50 mr-1">·</span>}
+                    <span>{i.playerName}</span>
+                    <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                    <span>“{i.clue}”</span>
+                  </span>
+                ))}
             </p>
           )}
         </div>

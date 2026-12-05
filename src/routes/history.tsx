@@ -287,9 +287,9 @@ function MatchDetailView({ match, onBack }: { match: MatchHistoryEntry; onBack: 
               sounds.playTap();
               onBack();
             }}
-            className="w-full rounded-2xl bg-secondary py-3.5 font-display font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition"
+            className="w-full rounded-2xl bg-secondary py-3.5 font-display font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition flex items-center justify-center gap-2"
           >
-            ← Back to History List
+            <ArrowLeft className="h-4 w-4" /> Back to History List
           </button>
         </div>
       </div>

@@ -30,6 +30,7 @@ import {
   Handshake,
   Flashlight,
   MicOff,
+  ArrowRight,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useGame } from "@/lib/game-store";
@@ -184,8 +185,8 @@ export function Lobby() {
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-extrabold text-pink group-hover:underline">
-              View →
+            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-pink group-hover:underline">
+              View <ArrowRight className="h-3.5 w-3.5" />
             </span>
           </Link>
         )}
