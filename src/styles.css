@@ -108,7 +108,7 @@
 }
 
 @utility card-ray-bg {
-  background:
+  background-image:
     radial-gradient(circle at 50% 100%, rgba(255, 255, 255, 0.35) 0%, transparent 40%),
     repeating-conic-gradient(
       from 210deg at 50% 100%,

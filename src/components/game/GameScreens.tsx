@@ -547,8 +547,9 @@ export function RevealScreen() {
     );
   }
 
-  const cardColor = "bg-yellow";
-  const softColor = assignment.isImposter ? "bg-[oklch(0.9_0.1_60)]" : "bg-[oklch(0.94_0.11_100)]";
+  const cardColor = "bg-secondary";
+
+  const softColor = "bg-secondary";
 
   const startHold = () => {
     sounds.playTap();
@@ -629,7 +630,7 @@ export function RevealScreen() {
           >
             {/* FRONT FACE (Facedown: Player Name + Hold prompt) */}
             <div
-              className={`absolute inset-0 rounded-3xl card-shadow overflow-hidden p-6 flex flex-col items-center justify-between text-center ${cardColor} card-ray-bg`}
+              className={`absolute inset-0 rounded-3xl card-shadow border border-foreground/15 overflow-hidden p-6 flex flex-col items-center justify-between text-center ${cardColor} card-ray-bg`}
               style={{
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
@@ -669,7 +670,7 @@ export function RevealScreen() {
 
             {/* BACK FACE (Faceup: Word / Role Reveal) */}
             <div
-              className={`absolute inset-0 rounded-3xl card-shadow overflow-hidden p-6 flex flex-col items-center justify-center text-center ${softColor} card-ray-bg`}
+              className={`absolute inset-0 rounded-3xl card-shadow border border-foreground/15 overflow-hidden p-6 flex flex-col items-center justify-center text-center ${softColor} card-ray-bg`}
               style={{
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
