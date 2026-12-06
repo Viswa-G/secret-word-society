@@ -31,6 +31,7 @@ import {
   Flashlight,
   MicOff,
   ArrowRight,
+  Folder,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
@@ -626,15 +627,12 @@ export function RevealScreen() {
               }}
             >
               <div className="pt-4">
-                <span className="text-[10px] font-extrabold tracking-widest text-foreground/60 uppercase block">
-                  PASS DEVICE TO
+                <span className="text-[10px] font-display font-extrabold tracking-widest text-foreground/60 uppercase block">
+                  YOUR SECRET CARD
                 </span>
                 <h2 className="font-display text-4xl sm:text-5xl font-extrabold uppercase tracking-tight text-foreground drop-shadow-sm mt-0.5">
                   {assignment.playerName}
                 </h2>
-                <p className="mt-2 text-sm font-semibold text-foreground/80 max-w-60 mx-auto leading-snug">
-                  Keep your card secret from everyone else!
-                </p>
               </div>
 
               <div className="flex flex-col items-center gap-3 my-auto">
@@ -646,11 +644,16 @@ export function RevealScreen() {
                     HOLD TO REVEAL
                   </p>
                 </div>
+                {!isOnline && g.cardViewed && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-lime/30 border border-lime px-3 py-0.5 text-[11px] font-extrabold text-foreground">
+                    <Check className="h-3 w-3" strokeWidth={3} /> Card Peeked
+                  </span>
+                )}
               </div>
 
               <div className="pb-1 text-center">
                 <span className="text-[10px] font-extrabold text-foreground/50 uppercase tracking-widest">
-                  🔄 3D Card • Release to hide
+                  Release to hide
                 </span>
               </div>
             </div>
@@ -949,8 +952,8 @@ export function RevealScreen() {
 
               {g.category && (
                 <div className="absolute bottom-5 left-0 right-0 flex justify-center pointer-events-none">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-foreground/10 border border-foreground/15 px-3 py-1 text-[11px] font-extrabold text-foreground/75 uppercase tracking-wider">
-                    📁 {g.category}
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/10 border border-foreground/15 px-3 py-1 text-[11px] font-extrabold text-foreground/75 uppercase tracking-wider">
+                    <Folder className="h-3 w-3 shrink-0" /> {g.category}
                   </span>
                 </div>
               )}
@@ -1042,7 +1045,11 @@ export function RevealScreen() {
                   g.nextPlayer();
                 }}
                 disabled={!canNext}
-                className="mt-8 w-full max-w-sm rounded-full bg-foreground py-4 font-display text-lg font-extrabold text-background flex items-center justify-center gap-2 btn-3d disabled:opacity-40"
+                className={`mt-8 w-full max-w-sm rounded-2xl py-4 font-display text-lg font-extrabold flex items-center justify-center gap-2 transition ${
+                  canNext
+                    ? "bg-lime text-foreground btn-3d active:scale-[0.98] cursor-pointer"
+                    : "bg-secondary text-muted-foreground opacity-60 cursor-not-allowed"
+                }`}
               >
                 {isLastPlayer ? (
                   hasSpecialReveal ? (
