@@ -584,20 +584,27 @@ export function RevealScreen() {
       </div>
 
       <div className="mx-auto w-full max-w-md flex-1 px-4 flex flex-col items-center justify-between py-6">
-        {/* Progress Pill */}
+        {/* Seating Order Indicator + Progress Dots */}
         {!isOnline && g.assignments.length > 0 ? (
-          <div className="flex items-center gap-2 rounded-full bg-secondary/90 border border-border/60 px-3.5 py-1 text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
-            <span>
-              Card {g.currentPlayerIndex + 1} of {g.assignments.length}
+          <div className="flex flex-col items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary text-xs font-display font-extrabold uppercase tracking-wider text-foreground/80 border border-border">
+              <Users className="h-3.5 w-3.5 text-pink" /> Player {g.currentPlayerIndex + 1} of{" "}
+              {g.assignments.length}
             </span>
-            {g.currentPlayerIndex < g.assignments.length - 1 && (
-              <>
-                <span className="text-muted-foreground/40">•</span>
-                <span className="text-foreground/80">
-                  Next: {g.assignments[g.currentPlayerIndex + 1]?.playerName}
-                </span>
-              </>
-            )}
+            <div className="flex items-center gap-1.5">
+              {g.assignments.map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === g.currentPlayerIndex
+                      ? "w-5 bg-pink"
+                      : idx < g.currentPlayerIndex
+                        ? "w-1.5 bg-foreground/40"
+                        : "w-1.5 bg-border"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         ) : (
           <div />
