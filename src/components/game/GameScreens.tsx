@@ -510,7 +510,7 @@ export function RevealScreen() {
           </div>
 
           {/* Hand-off Spotlight */}
-          <div className="w-full rounded-3xl bg-card p-8 card-shadow border border-border/80 flex flex-col items-center space-y-5 my-auto">
+          <div className="w-full aspect-3/4 max-h-[58vh] rounded-3xl bg-card p-6 card-shadow border border-border/80 flex flex-col items-center justify-center space-y-5 my-auto">
             <div className="relative">
               <div className="h-20 w-20 rounded-2xl bg-lime/25 border-2 border-lime/60 grid place-items-center card-shadow">
                 <Smartphone className="h-10 w-10 text-foreground" strokeWidth={2.2} />
@@ -2770,225 +2770,195 @@ export function InitiatorScreen() {
     }
   };
 
+  const publicRoles = [
+    initiatorName && {
+      key: "initiator",
+      player: initiatorName,
+      label: "The Initiator",
+      icon: <Zap className="h-3.5 w-3.5 text-amber-600 fill-amber-400" />,
+      border: "border-amber-400/80",
+      pill: "bg-amber-100 text-amber-900 border-amber-300",
+      rule: "Chooses which player speaks first during clue discussion.",
+    },
+    extraVoterName && {
+      key: "extra_voter",
+      player: extraVoterName,
+      label: "The Extra Voter",
+      icon: <Vote className="h-3.5 w-3.5 text-purple-700" />,
+      border: "border-purple-400/70",
+      pill: "bg-purple-100 text-purple-900 border-purple-300",
+      rule: "Gets an extra vote (2 votes total) during voting.",
+    },
+    echoName && {
+      key: "echo",
+      player: echoName,
+      label: "The Echo",
+      icon: <Repeat className="h-3.5 w-3.5 text-emerald-700" />,
+      border: "border-emerald-400/70",
+      pill: "bg-emerald-100 text-emerald-900 border-emerald-300",
+      rule: "Can give an extra clue, or force any player to give a 2nd clue.",
+    },
+    jammerName && {
+      key: "jammer",
+      player: jammerName,
+      label: "The Jammer",
+      icon: <Radio className="h-3.5 w-3.5 text-cyan-700" />,
+      border: "border-cyan-400/70",
+      pill: "bg-cyan-100 text-cyan-900 border-cyan-300",
+      rule: "Can skip their own clue, or jam any player to skip theirs.",
+    },
+    interrogatorName && {
+      key: "interrogator",
+      player: interrogatorName,
+      label: "The Interrogator",
+      icon: <Flashlight className="h-3.5 w-3.5 text-orange-700" />,
+      border: "border-orange-400/70",
+      pill: "bg-orange-100 text-orange-900 border-orange-300",
+      rule: "Can ask any 1 player a direct Yes/No question about the word.",
+    },
+    silencerName && {
+      key: "silencer",
+      player: silencerName,
+      label: "The Silencer",
+      icon: <MicOff className="h-3.5 w-3.5 text-rose-700" />,
+      border: "border-rose-400/70",
+      pill: "bg-rose-100 text-rose-900 border-rose-300",
+      rule: "Can silence 1 player until voting ends.",
+    },
+  ].filter((r): r is NonNullable<typeof r> => Boolean(r));
+
   return (
     <div className="min-h-dvh bg-background flex flex-col animate-in fade-in">
       <div className="mx-auto w-full max-w-md px-4">
         <TopBar onClose={g.exitToLobby} />
       </div>
 
-      <div className="mx-auto w-full max-w-md flex-1 px-4 py-4 flex flex-col justify-between">
-        <div className="space-y-4 pt-2">
-          {/* Badge */}
-          <div className="flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow/20 border border-yellow/40 px-3.5 py-1 text-xs font-display font-extrabold text-foreground tracking-wider uppercase">
-              <Sparkles className="h-3.5 w-3.5 text-pink" /> PUBLIC ROLES REVEAL
-            </span>
-          </div>
-
-          {/* Initiator Spotlight Card */}
-          {initiatorName && (
-            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-yellow/60 card-ray-bg space-y-2">
-              <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow/20 border border-yellow/50 px-3 py-0.5 text-xs font-display font-black text-foreground uppercase tracking-wider">
-                  <Zap className="h-3.5 w-3.5 text-yellow fill-yellow" /> THE INITIATOR
-                </span>
-              </div>
-              <div className="py-1">
-                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
-                  {initiatorName}
-                </h2>
-              </div>
-              <p className="text-xs font-semibold text-foreground/80 leading-snug">
-                <span className="font-extrabold text-foreground">{initiatorName}</span> chooses
-                which player speaks first during clue discussion!
-              </p>
-            </div>
-          )}
-
-          {/* Extra Voter Spotlight Card */}
-          {extraVoterName && (
-            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-purple-400/60 card-ray-bg space-y-2">
-              <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300 px-3 py-0.5 text-xs font-display font-black uppercase tracking-wider">
-                  <Vote className="h-3.5 w-3.5 text-purple-700" /> THE EXTRA VOTER
-                </span>
-              </div>
-              <div className="py-1">
-                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
-                  {extraVoterName}
-                </h2>
-              </div>
-              <p className="text-xs font-semibold text-foreground/80 leading-snug">
-                <span className="font-extrabold text-foreground">{extraVoterName}</span> gets an
-                extra vote (2 votes total) during voting!
-              </p>
-            </div>
-          )}
-
-          {/* Echo Spotlight Card */}
-          {echoName && (
-            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-emerald-400/60 card-ray-bg space-y-2">
-              <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 px-3 py-0.5 text-xs font-display font-black uppercase tracking-wider">
-                  <Repeat className="h-3.5 w-3.5 text-emerald-700" /> THE ECHO
-                </span>
-              </div>
-              <div className="py-1">
-                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
-                  {echoName}
-                </h2>
-              </div>
-              <p className="text-xs font-semibold text-foreground/80 leading-snug">
-                <span className="font-extrabold text-foreground">{echoName}</span> can give an extra
-                clue to prove innocence, OR force any player to immediately give a second clue!
-              </p>
-            </div>
-          )}
-
-          {/* Jammer Spotlight Card */}
-          {jammerName && (
-            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-cyan-400/60 card-ray-bg space-y-2">
-              <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-100 text-cyan-900 border border-cyan-300 px-3 py-0.5 text-xs font-display font-black uppercase tracking-wider">
-                  <Radio className="h-3.5 w-3.5 text-cyan-700" /> THE JAMMER
-                </span>
-              </div>
-              <div className="py-1">
-                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
-                  {jammerName}
-                </h2>
-              </div>
-              <p className="text-xs font-semibold text-foreground/80 leading-snug">
-                <span className="font-extrabold text-foreground">{jammerName}</span> can skip giving
-                their own clue, OR jam any player to skip their clue!
-              </p>
-            </div>
-          )}
-
-          {/* Interrogator Spotlight Card */}
-          {interrogatorName && (
-            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-orange-400/60 card-ray-bg space-y-2">
-              <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 text-orange-900 border border-orange-300 px-3 py-0.5 text-xs font-display font-black uppercase tracking-wider">
-                  <Flashlight className="h-3.5 w-3.5 text-orange-700" /> THE INTERROGATOR
-                </span>
-              </div>
-              <div className="py-1">
-                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
-                  {interrogatorName}
-                </h2>
-              </div>
-              <p className="text-xs font-semibold text-foreground/80 leading-snug">
-                <span className="font-extrabold text-foreground">{interrogatorName}</span> can pick
-                any 1 player during discussion and ask them one direct Yes/No question about the
-                word!
-              </p>
-            </div>
-          )}
-
-          {/* Silencer Spotlight Card */}
-          {silencerName && (
-            <div className="rounded-3xl bg-card p-5 card-shadow text-center border-2 border-rose-400/60 card-ray-bg space-y-2">
-              <div className="flex justify-center">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 px-3 py-0.5 text-xs font-display font-black uppercase tracking-wider">
-                  <MicOff className="h-3.5 w-3.5 text-rose-700" /> THE SILENCER
-                </span>
-              </div>
-              <div className="py-1">
-                <h2 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
-                  {silencerName}
-                </h2>
-              </div>
-              <p className="text-xs font-semibold text-foreground/80 leading-snug">
-                <span className="font-extrabold text-foreground">{silencerName}</span> can pick 1
-                player during discussion — they cannot speak or defend themselves until voting ends!
-              </p>
-            </div>
-          )}
-
-          {/* Note Card */}
-          <div className="rounded-2xl bg-yellow/15 border-2 border-yellow/40 p-3.5 card-shadow">
-            <div className="flex items-start gap-2.5">
-              <span className="text-xl shrink-0">⚠️</span>
-              <div>
-                <p className="text-xs font-display font-extrabold uppercase tracking-wide text-foreground">
-                  IMPORTANT NOTE
-                </p>
-                <p className="text-xs font-semibold text-foreground/85 mt-0.5 leading-relaxed">
-                  {[
-                    initiatorName,
-                    extraVoterName,
-                    echoName,
-                    jammerName,
-                    interrogatorName,
-                    silencerName,
-                  ].filter(Boolean).length > 1
-                    ? "These roles can be either an "
-                    : "This role can be either an "}
-                  <span className="font-extrabold text-destructive">IMPOSTOR</span> or a{" "}
-                  <span className="font-extrabold text-foreground">CREWMATE</span>. Listen closely
-                  to what they say and watch how they vote!
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Online Chat if online mode */}
-          {isOnline && (
-            <ChatPanel
-              chat={g.onlineChat}
-              localPlayerId={g.localPlayer.id}
-              onSend={g.sendChatMessage}
-            />
-          )}
-
-          {/* In-person prompt if classic mode */}
-          {!isOnline && (
-            <div className="rounded-2xl bg-secondary/40 p-3.5 border border-border/50 text-center">
-              <p className="text-xs font-semibold text-muted-foreground leading-relaxed">
-                {initiatorName ? "The Initiator chooses who speaks first. " : ""}
-                Take turns giving your clues in order. Once everyone has discussed and voted, tap
-                below to reveal all roles!
-              </p>
-            </div>
-          )}
+      <div className="mx-auto w-full max-w-md flex-1 px-4 pt-2 pb-6 space-y-3">
+        {/* Badge */}
+        <div className="flex justify-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 px-3.5 py-1 text-xs font-display font-extrabold text-amber-950 tracking-wider uppercase">
+            <Sparkles className="h-3.5 w-3.5 text-pink" /> PUBLIC ROLES REVEAL
+          </span>
         </div>
+
+        {/* Compact Public Role Cards */}
+        <div className="space-y-2.5">
+          {publicRoles.map((role) => (
+            <div
+              key={role.key}
+              className={`rounded-2xl bg-card px-4 py-3 card-shadow border-2 ${role.border} space-y-1`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-2xl font-black uppercase tracking-tight text-foreground truncate">
+                  {role.player}
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1 shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-display font-black uppercase tracking-wider ${role.pill}`}
+                >
+                  {role.icon} {role.label}
+                </span>
+              </div>
+              <p className="text-xs font-semibold text-foreground/75 leading-snug">{role.rule}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Seating Order & Round Info */}
+        {g.assignments.length > 0 && (
+          <div className="rounded-2xl bg-card border border-border/80 p-3.5 card-shadow space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-display font-extrabold uppercase tracking-wider text-muted-foreground">
+                Speaking Order
+              </span>
+              <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-extrabold text-foreground/80">
+                {g.assignments.length} Players • {g.assignments.filter((a) => a.isImposter).length}{" "}
+                Impostor{g.assignments.filter((a) => a.isImposter).length !== 1 ? "s" : ""}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {g.assignments.map((a, idx) => {
+                const isInitiator = a.specialRole === "initiator";
+                return (
+                  <span
+                    key={a.playerName}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold border ${
+                      isInitiator
+                        ? "bg-amber-100 border-amber-300 text-amber-950"
+                        : "bg-secondary/70 border-border/70 text-foreground/85"
+                    }`}
+                  >
+                    <span className="text-[10px] font-black text-muted-foreground">#{idx + 1}</span>
+                    {a.playerName}
+                    {isInitiator && <Zap className="h-3 w-3 text-amber-600 fill-amber-400" />}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Note Card */}
+        <div className="rounded-2xl bg-amber-50 border border-amber-300/80 p-3 card-shadow">
+          <div className="flex items-start gap-2">
+            <span className="text-base shrink-0 leading-none mt-0.5">⚠️</span>
+            <p className="text-xs font-semibold text-foreground/85 leading-snug">
+              <span className="font-extrabold text-foreground">Remember: </span>
+              {publicRoles.length > 1
+                ? "These players can still be an "
+                : "This player can still be an "}
+              <span className="font-extrabold text-destructive">IMPOSTOR</span> or a{" "}
+              <span className="font-extrabold text-foreground">CREWMATE</span>.
+            </p>
+          </div>
+        </div>
+
+        {/* Online Chat if online mode */}
+        {isOnline && (
+          <ChatPanel
+            chat={g.onlineChat}
+            localPlayerId={g.localPlayer.id}
+            onSend={g.sendChatMessage}
+          />
+        )}
       </div>
 
       {/* Sticky Bottom Action Buttons */}
-      <div className="sticky bottom-0 left-0 right-0 mt-2 select-none">
-        <div className="mx-auto max-w-md px-4 pb-4 pt-3 bg-linear-to-t from-background via-background/95 to-transparent space-y-2">
-          {/* Primary button: REVEAL ALL ROLES */}
-          <button
-            type="button"
-            onClick={handleRevealRoles}
-            className="w-full rounded-2xl bg-lime py-4 font-display text-lg font-extrabold text-foreground/90 card-shadow btn-3d active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Sparkles className="h-5 w-5" /> REVEAL ALL ROLES DIRECTLY
-          </button>
+      <div className="sticky bottom-0 left-0 right-0 mt-auto select-none">
+        <div className="mx-auto max-w-md px-4 pb-4 pt-3 bg-linear-to-t from-background via-background/95 to-transparent">
+          <div className={!isOnline || isHost ? "grid grid-cols-2 gap-2.5" : "w-full"}>
+            {!isOnline && (
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playTap();
+                  g.recordCurrentRoundHistory();
+                  g.goToDiscuss();
+                }}
+                className="w-full rounded-2xl bg-card border border-border/80 py-4 px-3 font-display text-sm font-extrabold text-foreground card-shadow hover:bg-secondary/70 active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Play className="h-4 w-4 fill-current shrink-0" /> DISCUSS &amp; TIMER
+              </button>
+            )}
 
-          {!isOnline && (
+            {isOnline && isHost && (
+              <button
+                type="button"
+                onClick={handleProceedToClues}
+                className="w-full rounded-2xl bg-card border border-border/80 py-4 px-3 font-display text-sm font-extrabold text-foreground card-shadow hover:bg-secondary/70 active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Play className="h-4 w-4 fill-current shrink-0" /> CLUE ROUNDS
+              </button>
+            )}
+
+            {/* Primary button on the right: REVEAL ALL */}
             <button
               type="button"
-              onClick={() => {
-                sounds.playTap();
-                g.recordCurrentRoundHistory();
-                g.goToDiscuss();
-              }}
-              className="w-full rounded-2xl bg-card border border-border/80 py-3.5 font-display text-sm font-extrabold text-foreground card-shadow hover:bg-secondary/70 active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer"
+              onClick={handleRevealRoles}
+              className="w-full rounded-2xl bg-lime py-4 px-3 font-display text-sm font-extrabold text-foreground card-shadow btn-3d active:scale-[0.98] transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Play className="h-4.5 w-4.5 fill-current" /> START DISCUSSION &amp; TIMER
+              <Sparkles className="h-4 w-4 shrink-0" /> REVEAL ALL
             </button>
-          )}
-
-          {isOnline && isHost && (
-            <button
-              onClick={handleProceedToClues}
-              className="w-full rounded-2xl bg-secondary py-3.5 font-display font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition"
-            >
-              PROCEED TO CLUE ROUNDS (ONLINE)
-            </button>
-          )}
+          </div>
         </div>
       </div>
     </div>
