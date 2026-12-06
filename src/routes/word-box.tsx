@@ -340,6 +340,36 @@ function WordBoxComponent() {
     }
   };
 
+  // Persist the current editingWords into the selected category in the store.
+  // Returns true if something was persisted, false if there's nothing valid to save.
+  const persistEditingWords = (): boolean => {
+    if (!selectedCatId || !selectedCategory) return false;
+
+    const cleanedWords = editingWords.filter(
+      (row) => row.word.trim() || row.clues.some((c) => c && c.trim()),
+    );
+    if (cleanedWords.length === 0) return false;
+
+    const finalWords: WordEntry[] = cleanedWords.map((row) => {
+      // Clean empty clues (e.g. Hint 3 if it was not entered or is empty)
+      const clues = row.clues.map((c) => c.trim()).filter(Boolean);
+      return {
+        word: row.word.trim(),
+        clues,
+      };
+    });
+
+    const updatedCategories = g.customCategories.map((cat) => {
+      if (cat.id === selectedCatId) {
+        return { ...cat, words: finalWords };
+      }
+      return cat;
+    });
+
+    g.setCustomCategories(updatedCategories);
+    return true;
+  };
+
   // Save changes
   const handleSaveChanges = () => {
     if (!selectedCatId || !selectedCategory) return;
@@ -364,25 +394,17 @@ function WordBoxComponent() {
       return;
     }
 
-    // Map and save
-    const finalWords: WordEntry[] = cleanedWords.map((row) => {
-      // Clean empty clues (e.g. Hint 3 if it was not entered or is empty)
-      const clues = row.clues.map((c) => c.trim()).filter(Boolean);
-      return {
-        word: row.word.trim(),
-        clues,
-      };
-    });
+    if (persistEditingWords()) {
+      toast.success(`Successfully saved words for ${selectedCategory.name}!`);
+      setSelectedCatId(null);
+    }
+  };
 
-    const updatedCategories = g.customCategories.map((cat) => {
-      if (cat.id === selectedCatId) {
-        return { ...cat, words: finalWords };
-      }
-      return cat;
-    });
-
-    g.setCustomCategories(updatedCategories);
-    toast.success(`Successfully saved words for ${selectedCategory.name}!`);
+  // Go back to the category list, auto-saving any pending edits (incl. JSON imports)
+  const handleBackToCategories = () => {
+    if (selectedCatId && selectedCategory && persistEditingWords()) {
+      toast.success(`Saved changes to ${selectedCategory.name}!`);
+    }
     setSelectedCatId(null);
   };
 
@@ -472,7 +494,7 @@ function WordBoxComponent() {
           <div className="flex items-center gap-3">
             {selectedCatId ? (
               <button
-                onClick={() => setSelectedCatId(null)}
+                onClick={handleBackToCategories}
                 className="rounded-full p-2 hover:bg-secondary transition active:scale-95 text-foreground/80 cursor-pointer"
                 aria-label="Back to categories"
               >
