@@ -204,12 +204,17 @@ function WordBoxComponent() {
 
   const selectedCategory = g.customCategories.find((c) => c.id === selectedCatId);
 
-  // Used words from temporary local storage (words that already came in recent games)
+  // Played words = temporary local storage (new games) + match history
   const usedWordsSet = useMemo(() => {
     void storageVersion;
     const storage = getTempStorage();
-    return new Set((storage.usedWords || []).map((w) => w.trim().toLowerCase()));
-  }, [storageVersion]);
+    const combined = new Set((storage.usedWords || []).map((w) => w.trim().toLowerCase()));
+    for (const entry of g.matchHistory) {
+      const normalized = entry.word?.trim().toLowerCase();
+      if (normalized) combined.add(normalized);
+    }
+    return combined;
+  }, [storageVersion, g.matchHistory]);
 
   const usedInCurrentCount = useMemo(
     () =>
