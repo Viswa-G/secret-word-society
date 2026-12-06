@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { CATEGORIES, type WordEntry, type Category } from "@/data/categories";
 import { selectAndMarkWord, selectImposters } from "@/lib/temp-storage";
 import { type SpecialRole, assignSpecialRoles, SPECIAL_ROLES_INFO } from "@/lib/special-roles";
@@ -263,6 +263,50 @@ const sendAction = async (roomId: string, playerId: string, action: string, data
   } catch (err) {
     console.error(`Action ${action} network error`, err);
   }
+};
+
+// Debounced localStorage adapter so rapid taps don't repeatedly serialize large word lists
+const pendingWrites = new Map<string, string>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function flushPendingWrites() {
+  if (typeof window === "undefined") return;
+  if (flushTimer) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  for (const [key, val] of pendingWrites.entries()) {
+    try {
+      localStorage.setItem(key, val);
+    } catch {
+      // Ignore quota errors
+    }
+  }
+  pendingWrites.clear();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushPendingWrites);
+  window.addEventListener("beforeunload", flushPendingWrites);
+}
+
+const debouncedStorage: StateStorage = {
+  getItem: (name) => {
+    if (typeof window === "undefined") return null;
+    if (pendingWrites.has(name)) return pendingWrites.get(name) ?? null;
+    return localStorage.getItem(name);
+  },
+  setItem: (name, value) => {
+    if (typeof window === "undefined") return;
+    pendingWrites.set(name, value);
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = setTimeout(flushPendingWrites, 250);
+  },
+  removeItem: (name) => {
+    if (typeof window === "undefined") return;
+    pendingWrites.delete(name);
+    localStorage.removeItem(name);
+  },
 };
 
 export const useGame = create<GameState>()(
@@ -1224,6 +1268,7 @@ export const useGame = create<GameState>()(
     {
       name: "imposter-who-game",
       version: 2,
+      storage: createJSONStorage(() => debouncedStorage),
       migrate: (persistedState: unknown) => {
         const state = (persistedState || {}) as Record<string, unknown>;
         if (state.players && Array.isArray(state.players)) {

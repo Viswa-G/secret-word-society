@@ -129,6 +129,47 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  // Keep the screen awake for the entire game session
+  useEffect(() => {
+    if (typeof window === "undefined" || !("wakeLock" in navigator)) return;
+
+    let wakeLock: WakeLockSentinel | null = null;
+    let isDisposed = false;
+
+    const requestWakeLock = async () => {
+      if (isDisposed || document.visibilityState !== "visible") return;
+      try {
+        if (wakeLock && !wakeLock.released) return;
+        wakeLock = await navigator.wakeLock.request("screen");
+      } catch {
+        // Ignore silently (e.g. low battery mode or browser policy before user gesture)
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void requestWakeLock();
+      }
+    };
+
+    const handleFirstInteraction = () => {
+      void requestWakeLock();
+    };
+
+    void requestWakeLock();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pointerdown", handleFirstInteraction, { once: true, passive: true });
+
+    return () => {
+      isDisposed = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pointerdown", handleFirstInteraction);
+      if (wakeLock && !wakeLock.released) {
+        wakeLock.release().catch(() => {});
+      }
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
