@@ -30,7 +30,6 @@ import {
   Handshake,
   Flashlight,
   MicOff,
-  ArrowRight,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useGame } from "@/lib/game-store";
@@ -169,27 +168,6 @@ export function Lobby() {
             </button>
           </div>
         </div>
-
-        {/* Match History Banner in Lobby */}
-        {g.matchHistory && g.matchHistory.length > 0 && (
-          <Link
-            to="/history"
-            className="mt-4 rounded-2xl bg-card p-3 card-shadow border border-border/80 flex items-center justify-between animate-in fade-in hover:opacity-90 transition group"
-          >
-            <div className="flex items-center gap-2.5">
-              <History className="h-4.5 w-4.5 text-pink shrink-0" />
-              <div className="text-left">
-                <p className="text-xs font-extrabold text-foreground leading-none">Match History</p>
-                <p className="text-[11px] font-semibold text-muted-foreground mt-1">
-                  {g.matchHistory.length} {g.matchHistory.length === 1 ? "round" : "rounds"} played
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-pink group-hover:underline">
-              View <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
-        )}
 
         <div className="mt-8 space-y-4">
           {/* Player Profile Setup (Online Mode only) */}
