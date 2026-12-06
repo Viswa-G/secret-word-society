@@ -28,6 +28,7 @@ import {
   Handshake,
   Flashlight,
   MicOff,
+  Snowflake,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useGame } from "@/lib/game-store";
@@ -35,6 +36,7 @@ import { toast } from "sonner";
 import { sounds } from "@/lib/sounds";
 import { TimerModal } from "@/components/game/TimerModal";
 import { formatDuration } from "@/lib/utils";
+import { getSnowEnabled, setSnowEnabled } from "@/components/SnowOverlay";
 
 type Sheet = null | "players" | "categories" | "imposters" | "timer" | "menu" | "roles" | "sound";
 
@@ -1300,6 +1302,15 @@ function RolesSheet({
 }
 
 function MenuSheet({ onClose }: { onClose: () => void }) {
+  const [snowOn, setSnowOn] = useState(() => getSnowEnabled());
+
+  const toggleSnow = () => {
+    const next = !snowOn;
+    setSnowOn(next);
+    setSnowEnabled(next);
+    sounds.playTap();
+  };
+
   return (
     <BottomSheet title="GAME MENU" onClose={onClose}>
       <div className="space-y-2.5 pb-2">
@@ -1346,6 +1357,37 @@ function MenuSheet({ onClose }: { onClose: () => void }) {
           </div>
           <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition" />
         </Link>
+
+        {/* Snowfall Toggle */}
+        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-secondary/50 border border-border/70">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-card flex items-center justify-center text-foreground border border-border/80 shadow-xs">
+              <Snowflake
+                className={`h-5 w-5 ${snowOn ? "text-sky-500" : "text-muted-foreground"}`}
+                strokeWidth={2.3}
+              />
+            </div>
+            <div>
+              <span className="font-display font-extrabold text-sm text-foreground block">
+                Snowfall
+              </span>
+              <span className="text-xs text-muted-foreground block">
+                {snowOn ? "Winter snow is active" : "Snow effect is off"}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleSnow}
+            className={`px-3.5 py-1.5 rounded-xl font-display text-xs font-black uppercase transition active:scale-95 cursor-pointer ${
+              snowOn
+                ? "bg-lime text-foreground btn-3d"
+                : "bg-secondary text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {snowOn ? "On" : "Off"}
+          </button>
+        </div>
       </div>
 
       <button
