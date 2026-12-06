@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { createContext, useContext, useState, useEffect, useRef, useLayoutEffect } from "react";
 import {
   Users,
   Globe,
@@ -40,6 +40,8 @@ import { getSnowEnabled, setSnowEnabled } from "@/components/SnowOverlay";
 
 type Sheet = null | "players" | "categories" | "imposters" | "timer" | "menu" | "roles" | "sound";
 
+const SheetClosingContext = createContext(false);
+
 const AVATARS = [
   "🐱",
   "🐶",
@@ -63,6 +65,33 @@ const AVATARS = [
 export function Lobby() {
   const g = useGame();
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [isClosingSheet, setIsClosingSheet] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const openSheet = (next: Sheet) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setIsClosingSheet(false);
+    setSheet(next);
+  };
+
+  const closeSheet = () => {
+    if (isClosingSheet) return;
+    setIsClosingSheet(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      setSheet(null);
+      setIsClosingSheet(false);
+      closeTimerRef.current = null;
+    }, 260);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState(g.localPlayer.name);
   const [soundVolume, setSoundVolume] = useState(() => sounds.getVolume());
@@ -168,7 +197,7 @@ export function Lobby() {
               type="button"
               onClick={() => {
                 sounds.playTap();
-                setSheet("sound");
+                openSheet("sound");
               }}
               className="text-muted-foreground/80 hover:text-foreground flex items-center justify-center p-2 rounded-2xl hover:bg-secondary/60 active:scale-95 transition cursor-pointer"
               aria-label="Sound volume"
@@ -198,7 +227,7 @@ export function Lobby() {
               type="button"
               onClick={() => {
                 sounds.playTap();
-                setSheet("menu");
+                openSheet("menu");
               }}
               className="text-muted-foreground/80 hover:text-foreground flex items-center justify-center p-2 rounded-2xl hover:bg-secondary/60 active:scale-95 transition cursor-pointer"
               aria-label="Open menu"
@@ -293,7 +322,7 @@ export function Lobby() {
 
           {/* Players */}
           {isOnline ? (
-            <SheetRow icon="✋" title="PLAYERS" onClick={() => setSheet("players")}>
+            <SheetRow icon="✋" title="PLAYERS" onClick={() => openSheet("players")}>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {g.onlinePlayers.map((p) => {
                   const isMe = p.id === g.localPlayer.id;
@@ -330,7 +359,7 @@ export function Lobby() {
                 type="button"
                 onClick={() => {
                   sounds.playTap();
-                  setSheet("players");
+                  openSheet("players");
                 }}
                 className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
               >
@@ -395,7 +424,7 @@ export function Lobby() {
                       return;
                     }
                     sounds.playTap();
-                    setSheet("imposters");
+                    openSheet("imposters");
                   }}
                   className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
                 >
@@ -510,7 +539,7 @@ export function Lobby() {
                   type="button"
                   onClick={() => {
                     sounds.playTap();
-                    setSheet("roles");
+                    openSheet("roles");
                   }}
                   className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
                 >
@@ -561,7 +590,7 @@ export function Lobby() {
                 return;
               }
               sounds.playTap();
-              setSheet("categories");
+              openSheet("categories");
             }}
           >
             <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -665,7 +694,7 @@ export function Lobby() {
                         return;
                       }
                       sounds.playTap();
-                      setSheet("timer");
+                      openSheet("timer");
                     }}
                     className={`py-2 px-1 rounded-xl text-xs font-extrabold transition active:scale-95 cursor-pointer text-center flex items-center justify-center gap-1 ${
                       ![300, 600, 900].includes(g.timeLimitDuration)
@@ -701,26 +730,28 @@ export function Lobby() {
         </div>
       </div>
 
-      {sheet === "menu" && <MenuSheet onClose={() => setSheet(null)} />}
-      {sheet === "sound" && (
-        <SoundSheet
-          volume={soundVolume}
-          onChange={(nextVol) => {
-            const snapped = sounds.setVolume(nextVol);
-            setSoundVolume(snapped);
-            if (snapped > 0) sounds.playTap();
-          }}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === "players" && (
-        <PlayersSheet onClose={() => setSheet(null)} isOnline={isOnline} isHost={isHost} />
-      )}
-      {sheet === "categories" && <CategoriesSheet onClose={() => setSheet(null)} />}
-      {sheet === "imposters" && <ImpostersSheet onClose={() => setSheet(null)} />}
-      {sheet === "roles" && (
-        <RolesSheet onClose={() => setSheet(null)} isOnline={isOnline} isHost={isHost} />
-      )}
+      <SheetClosingContext.Provider value={isClosingSheet}>
+        {sheet === "menu" && <MenuSheet onClose={closeSheet} />}
+        {sheet === "sound" && (
+          <SoundSheet
+            volume={soundVolume}
+            onChange={(nextVol) => {
+              const snapped = sounds.setVolume(nextVol);
+              setSoundVolume(snapped);
+              if (snapped > 0) sounds.playTap();
+            }}
+            onClose={closeSheet}
+          />
+        )}
+        {sheet === "players" && (
+          <PlayersSheet onClose={closeSheet} isOnline={isOnline} isHost={isHost} />
+        )}
+        {sheet === "categories" && <CategoriesSheet onClose={closeSheet} />}
+        {sheet === "imposters" && <ImpostersSheet onClose={closeSheet} />}
+        {sheet === "roles" && (
+          <RolesSheet onClose={closeSheet} isOnline={isOnline} isHost={isHost} />
+        )}
+      </SheetClosingContext.Provider>
       {sheet === "timer" && (
         <TimerModal
           onClose={() => setSheet(null)}
@@ -854,13 +885,23 @@ function BottomSheet({
   title: string;
   subtitle?: string;
 }) {
+  const isClosing = useContext(SheetClosingContext);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50 animate-in fade-in"
+      className={`fixed inset-0 z-50 flex flex-col justify-end bg-black/50 ${
+        isClosing
+          ? "animate-out fade-out duration-250 ease-in fill-mode-forwards"
+          : "animate-in fade-in duration-300 ease-out"
+      }`}
       onClick={onClose}
     >
       <div
-        className="mx-auto w-full max-w-md rounded-t-3xl bg-card p-5 pb-6 animate-in slide-in-from-bottom max-h-[85vh] overflow-y-auto"
+        className={`mx-auto w-full max-w-md rounded-t-3xl bg-card p-5 pb-6 max-h-[85vh] overflow-y-auto ${
+          isClosing
+            ? "animate-out slide-out-to-bottom duration-250 ease-in fill-mode-forwards"
+            : "animate-in slide-in-from-bottom duration-300 ease-out"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-muted" />
