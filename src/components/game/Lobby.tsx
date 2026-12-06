@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import {
   Users,
   Globe,
@@ -135,7 +135,7 @@ export function Lobby() {
   };
 
   return (
-    <div className="min-h-dvh bg-background pb-8">
+    <div className="min-h-dvh bg-background pb-24">
       <div className="mx-auto max-w-md px-4 pt-4">
         {/* Header Bar with Centered Logo & Hamburger Menu */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-2">
@@ -169,7 +169,7 @@ export function Lobby() {
           </div>
         </div>
 
-        <div className="mt-8 space-y-4">
+        <div className="mt-5 space-y-3">
           {/* Player Profile Setup (Online Mode only) */}
           {isOnline && (
             <div className="rounded-2xl bg-card p-4 card-shadow flex items-center justify-between border-2 border-dashed border-primary/20">
@@ -213,30 +213,21 @@ export function Lobby() {
             </div>
           )}
 
-          {/* Game Mode */}
-          <Section icon="🎮" title="GAME MODE">
-            <div className="grid grid-cols-2 gap-2">
-              <ModeBtn
-                active={g.gameMode === "classic"}
-                onClick={() => toggleMode("classic")}
-                icon={<Users className="h-5 w-5" />}
-                label="Classic"
-              />
-              <ModeBtn
-                active={g.gameMode === "online"}
-                onClick={() => toggleMode("online")}
-                icon={<Globe className="h-5 w-5" />}
-                label="Online"
-              />
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-foreground/80">
-              <strong>Classic:</strong> Pass the device between players in the same room.
-            </p>
-            <p className="text-sm leading-relaxed text-foreground/80">
-              <strong>Online:</strong> Play with friends in real-time. Share the invite link to
-              join!
-            </p>
-          </Section>
+          {/* Compact Game Mode Switcher */}
+          <div className="rounded-2xl bg-card p-1.5 card-shadow grid grid-cols-2 gap-1.5">
+            <ModeBtn
+              active={g.gameMode === "classic"}
+              onClick={() => toggleMode("classic")}
+              icon={<Users className="h-4.5 w-4.5" />}
+              label="Pass & Play"
+            />
+            <ModeBtn
+              active={g.gameMode === "online"}
+              onClick={() => toggleMode("online")}
+              icon={<Globe className="h-4.5 w-4.5" />}
+              label="Online"
+            />
+          </div>
 
           {/* Invite Link Row */}
           {isOnline && g.roomId && (
@@ -263,7 +254,7 @@ export function Lobby() {
           {/* Players */}
           {isOnline ? (
             <SheetRow icon="✋" title="PLAYERS" onClick={() => setSheet("players")}>
-              <div className="mt-1 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {g.onlinePlayers.map((p) => {
                   const isMe = p.id === g.localPlayer.id;
                   return (
@@ -303,7 +294,7 @@ export function Lobby() {
                 }}
                 className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
               >
-                <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-foreground/70">
+                <div className="flex items-center gap-2 font-display text-xs font-extrabold tracking-wider text-foreground/75 uppercase">
                   <span className="text-base">✋</span> PLAYERS{" "}
                   <span className="text-[11px] font-bold text-muted-foreground">
                     ({activePlayersCount}/{g.players.length})
@@ -350,155 +341,61 @@ export function Lobby() {
             </div>
           )}
 
-          {/* Categories */}
-          <SheetRow
-            icon="🐔"
-            title="CATEGORIES"
-            onClick={() => {
-              if (isOnline && !isHost) {
-                toast.info("Only the Host can edit categories");
-                return;
-              }
-              setSheet("categories");
-            }}
-          >
-            <div className="mt-1 flex flex-wrap gap-2">
-              {g.categories.map((cid) => {
-                const categoriesList = isOnline
-                  ? g.onlineCustomCategories.length > 0
-                    ? g.onlineCustomCategories
-                    : g.customCategories
-                  : g.customCategories;
-                const c = categoriesList.find((x) => x.id === cid);
-                if (!c) return null;
-                return (
-                  <Chip key={cid}>
-                    <span>{c.emoji}</span>
-                    <span className="font-bold text-foreground/90">{c.name}</span>
-                  </Chip>
-                );
-              })}
-            </div>
-          </SheetRow>
-
-          {/* Imposters */}
-          <SheetRow
-            icon="🥷"
-            title="IMPOSTERS"
-            onClick={() => {
-              if (isOnline && !isHost) {
-                toast.info("Only the Host can edit imposter count");
-                return;
-              }
-              setSheet("imposters");
-            }}
-          >
-            <p className="text-sm font-semibold text-foreground/80 mt-0.5">
-              {g.imposterCount} Imposter{g.imposterCount > 1 ? "s" : ""}
-            </p>
-          </SheetRow>
-
-          {/* Discussion Timer */}
-          <ToggleRow
-            icon={<AlarmClock className="h-5 w-5 text-destructive" />}
-            title="DISCUSSION TIMER"
-            subtitle={
-              g.timeLimitEnabled
-                ? `${formatDuration(g.timeLimitDuration)} discussion timer`
-                : "Disabled"
-            }
-            checked={g.timeLimitEnabled}
-            onChange={(b) => {
-              if (isOnline && !isHost) {
-                toast.info("Only the Host can change this option");
-                return;
-              }
-              sounds.playTap();
-              g.setTimeLimitEnabled(b);
-            }}
-          >
-            <div className="space-y-2 pt-0.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider block">
-                  Quick Timing:
-                </span>
-                {g.timeLimitEnabled && (
-                  <span className="text-xs font-black text-pink bg-pink/10 border border-pink/30 px-2.5 py-0.5 rounded-full">
-                    ⏱️ {formatDuration(g.timeLimitDuration)}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {[
-                  { label: "5 min", secs: 300 },
-                  { label: "10 min", secs: 600 },
-                  { label: "15 min", secs: 900 },
-                ].map((preset) => {
-                  const isSelected = g.timeLimitEnabled && g.timeLimitDuration === preset.secs;
-                  return (
-                    <button
-                      key={preset.secs}
-                      type="button"
-                      onClick={() => {
-                        if (isOnline && !isHost) {
-                          toast.info("Only the Host can change this option");
-                          return;
-                        }
-                        sounds.playTap();
-                        g.setTimeLimitDuration(preset.secs);
-                        if (!g.timeLimitEnabled) {
-                          g.setTimeLimitEnabled(true);
-                        }
-                      }}
-                      className={`py-2 px-1 rounded-xl text-xs font-extrabold transition active:scale-95 cursor-pointer text-center ${
-                        isSelected
-                          ? "bg-pink text-white card-shadow scale-102"
-                          : "bg-secondary text-foreground/80 hover:bg-secondary/80 border border-border"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-
+          {/* Imposters (1-tap pills + sheet) */}
+          {(() => {
+            const maxImposters = Math.max(1, Math.floor((activePlayersCount - 1) / 3) + 1);
+            const impOptions = Array.from({ length: maxImposters }, (_, i) => i + 1);
+            return (
+              <div className="rounded-2xl bg-card p-4 card-shadow">
                 <button
                   type="button"
                   onClick={() => {
                     if (isOnline && !isHost) {
-                      toast.info("Only the Host can change this option");
+                      toast.info("Only the Host can edit imposter count");
                       return;
                     }
                     sounds.playTap();
-                    setSheet("timer");
+                    setSheet("imposters");
                   }}
-                  className={`py-2 px-1 rounded-xl text-xs font-extrabold transition active:scale-95 cursor-pointer text-center flex items-center justify-center gap-1 ${
-                    g.timeLimitEnabled && ![300, 600, 900].includes(g.timeLimitDuration)
-                      ? "bg-pink text-white card-shadow scale-102"
-                      : "bg-secondary text-foreground/80 hover:bg-secondary/80 border border-border"
-                  }`}
+                  className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
                 >
-                  Custom
+                  <div className="flex items-center gap-2 font-display text-xs font-extrabold tracking-wider text-foreground/75 uppercase">
+                    <span className="text-base">🥷</span> IMPOSTERS
+                  </div>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
                 </button>
+
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {impOptions.map((n) => {
+                    const sel = g.imposterCount === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => {
+                          if (isOnline && !isHost) {
+                            toast.info("Only the Host can edit imposter count");
+                            return;
+                          }
+                          sounds.playTap();
+                          g.setImposterCount(n);
+                        }}
+                        className={`rounded-full px-3 py-1 text-xs font-bold border transition active:scale-95 cursor-pointer outline-none ${
+                          sel
+                            ? "bg-foreground text-background border-foreground shadow-2xs"
+                            : "bg-secondary/50 border-border/60 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {n} Imposter{n > 1 ? "s" : ""}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          </ToggleRow>
+            );
+          })()}
 
-          {/* Imposter Hint */}
-          <ToggleRow
-            icon={<Lightbulb className="h-5 w-5 text-yellow" />}
-            title="IMPOSTER HINT"
-            subtitle="Give imposters a hint about the word to help them blend in better."
-            checked={g.imposterHintEnabled}
-            onChange={(b) => {
-              if (isOnline && !isHost) {
-                toast.info("Only the Host can change this option");
-                return;
-              }
-              g.setImposterHintEnabled(b);
-            }}
-          />
-
-          {/* Special Roles Collapsible Section */}
+          {/* Special Roles Section */}
           {(() => {
             const roleItems = [
               {
@@ -577,8 +474,8 @@ export function Lobby() {
                   }}
                   className="w-full flex items-center justify-between gap-2 text-left cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-pink/40 rounded-lg"
                 >
-                  <div className="flex items-center gap-2 text-sm font-bold tracking-wider text-foreground/70">
-                    <Sparkles className="h-4.5 w-4.5 text-pink shrink-0" /> SPECIAL ROLES{" "}
+                  <div className="flex items-center gap-2 font-display text-xs font-extrabold tracking-wider text-foreground/75 uppercase">
+                    <Sparkles className="h-4 w-4 text-pink shrink-0" /> SPECIAL ROLES{" "}
                     <span className="text-[11px] font-bold text-muted-foreground">
                       ({activeCount}/{roleItems.length})
                     </span>
@@ -602,7 +499,7 @@ export function Lobby() {
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border transition active:scale-95 cursor-pointer outline-none ${
                         r.enabled
                           ? "bg-pink/12 border-pink/40 text-foreground shadow-2xs"
-                          : "bg-secondary/40 border-border/50 text-muted-foreground opacity-50 hover:opacity-75"
+                          : "bg-secondary/30 border-border/40 text-muted-foreground opacity-45 hover:opacity-70"
                       }`}
                     >
                       <span>{r.emoji}</span>
@@ -613,6 +510,135 @@ export function Lobby() {
               </div>
             );
           })()}
+
+          {/* Categories */}
+          <SheetRow
+            icon="🐔"
+            title="CATEGORIES"
+            onClick={() => {
+              if (isOnline && !isHost) {
+                toast.info("Only the Host can edit categories");
+                return;
+              }
+              sounds.playTap();
+              setSheet("categories");
+            }}
+          >
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {g.categories.map((cid) => {
+                const categoriesList = isOnline
+                  ? g.onlineCustomCategories.length > 0
+                    ? g.onlineCustomCategories
+                    : g.customCategories
+                  : g.customCategories;
+                const c = categoriesList.find((x) => x.id === cid);
+                if (!c) return null;
+                return (
+                  <Chip key={cid}>
+                    <span>{c.emoji}</span>
+                    <span className="font-bold text-foreground/90">{c.name}</span>
+                  </Chip>
+                );
+              })}
+            </div>
+          </SheetRow>
+
+          {/* Imposter Hint */}
+          <ToggleRow
+            icon={<Lightbulb className="h-5 w-5 text-yellow" />}
+            title="IMPOSTER HINT"
+            subtitle="Give imposters a hint about the word to help them blend in better."
+            checked={g.imposterHintEnabled}
+            onChange={(b) => {
+              if (isOnline && !isHost) {
+                toast.info("Only the Host can change this option");
+                return;
+              }
+              g.setImposterHintEnabled(b);
+            }}
+          />
+
+          {/* Discussion Timer */}
+          <ToggleRow
+            icon={<AlarmClock className="h-5 w-5 text-destructive" />}
+            title="DISCUSSION TIMER"
+            subtitle={
+              g.timeLimitEnabled
+                ? `${formatDuration(g.timeLimitDuration)} discussion timer`
+                : "Disabled"
+            }
+            checked={g.timeLimitEnabled}
+            onChange={(b) => {
+              if (isOnline && !isHost) {
+                toast.info("Only the Host can change this option");
+                return;
+              }
+              sounds.playTap();
+              g.setTimeLimitEnabled(b);
+            }}
+          >
+            {g.timeLimitEnabled && (
+              <div className="space-y-2 pt-0.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider block">
+                    Quick Timing:
+                  </span>
+                  <span className="text-xs font-black text-pink bg-pink/10 border border-pink/30 px-2.5 py-0.5 rounded-full">
+                    ⏱️ {formatDuration(g.timeLimitDuration)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { label: "5 min", secs: 300 },
+                    { label: "10 min", secs: 600 },
+                    { label: "15 min", secs: 900 },
+                  ].map((preset) => {
+                    const isSelected = g.timeLimitDuration === preset.secs;
+                    return (
+                      <button
+                        key={preset.secs}
+                        type="button"
+                        onClick={() => {
+                          if (isOnline && !isHost) {
+                            toast.info("Only the Host can change this option");
+                            return;
+                          }
+                          sounds.playTap();
+                          g.setTimeLimitDuration(preset.secs);
+                        }}
+                        className={`py-2 px-1 rounded-xl text-xs font-extrabold transition active:scale-95 cursor-pointer text-center ${
+                          isSelected
+                            ? "bg-pink text-white card-shadow scale-102"
+                            : "bg-secondary text-foreground/80 hover:bg-secondary/80 border border-border"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isOnline && !isHost) {
+                        toast.info("Only the Host can change this option");
+                        return;
+                      }
+                      sounds.playTap();
+                      setSheet("timer");
+                    }}
+                    className={`py-2 px-1 rounded-xl text-xs font-extrabold transition active:scale-95 cursor-pointer text-center flex items-center justify-center gap-1 ${
+                      ![300, 600, 900].includes(g.timeLimitDuration)
+                        ? "bg-pink text-white card-shadow scale-102"
+                        : "bg-secondary text-foreground/80 hover:bg-secondary/80 border border-border"
+                    }`}
+                  >
+                    Custom
+                  </button>
+                </div>
+              </div>
+            )}
+          </ToggleRow>
         </div>
       </div>
 
@@ -711,12 +737,12 @@ function SheetRow({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <div className="mb-1 flex items-center gap-2 text-sm font-bold tracking-wider text-foreground/70">
+          <div className="mb-1 flex items-center gap-2 font-display text-xs font-extrabold tracking-wider text-foreground/75 uppercase">
             <span className="text-base">{icon}</span> {title}
           </div>
           {children}
         </div>
-        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground mt-1" />
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground mt-0.5" />
       </div>
     </button>
   );
@@ -741,14 +767,14 @@ function ToggleRow({
     <div className="rounded-2xl bg-card p-4 card-shadow">
       <div className="flex items-start gap-3">
         <div className="flex-1">
-          <div className="mb-1 flex items-center gap-2 text-sm font-bold tracking-wider text-foreground/70">
+          <div className="mb-1 flex items-center gap-2 font-display text-xs font-extrabold tracking-wider text-foreground/75 uppercase">
             {icon} {title}
           </div>
-          <p className="text-sm text-foreground/70">{subtitle}</p>
+          <p className="text-xs font-medium text-muted-foreground leading-relaxed">{subtitle}</p>
         </div>
         <button
           onClick={() => onChange(!checked)}
-          className={`relative h-7 w-12 rounded-full transition-colors ${checked ? "bg-pink" : "bg-muted-foreground/30"}`}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors cursor-pointer ${checked ? "bg-pink" : "bg-muted-foreground/30"}`}
           role="switch"
           aria-checked={checked}
         >
@@ -776,8 +802,10 @@ function ModeBtn({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center justify-center gap-2 rounded-full py-3 font-bold transition flex-1 ${
-        active ? "bg-foreground text-background" : "bg-secondary text-foreground/80"
+      className={`flex items-center justify-center gap-2 rounded-xl py-2.5 font-display text-sm font-extrabold transition flex-1 cursor-pointer ${
+        active
+          ? "bg-foreground text-background shadow-2xs"
+          : "bg-transparent text-foreground/75 hover:bg-secondary/60"
       }`}
     >
       {icon} {label}
@@ -787,7 +815,7 @@ function ModeBtn({
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-1.5 text-sm">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/80 border border-border px-3 py-1 text-xs font-bold text-foreground shadow-2xs">
       {children}
     </span>
   );
@@ -833,13 +861,73 @@ function PlayersSheet({
 }) {
   const g = useGame();
   const [name, setName] = useState("");
+  const [rowIds, setRowIds] = useState<string[]>(() =>
+    g.players.map((_, idx) => `p-row-${idx}-${Math.random().toString(36).slice(2, 6)}`),
+  );
+  const [lastMovedId, setLastMovedId] = useState<string | null>(null);
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const prevTopsRef = useRef<Record<string, number> | null>(null);
 
   const add = () => {
     if (!name.trim()) return;
     if (g.players.length >= 20) return toast.error("Max 20 players");
     g.addPlayer(name);
+    setRowIds((prev) => [...prev, `p-row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`]);
     setName("");
   };
+
+  const handleMove = (from: number, to: number) => {
+    if (to < 0 || to >= g.players.length) return;
+    // Capture current Y positions before DOM reorder (FLIP: First)
+    const tops: Record<string, number> = {};
+    for (const id of rowIds) {
+      const el = rowRefs.current[id];
+      if (el) tops[id] = el.getBoundingClientRect().top;
+    }
+    prevTopsRef.current = tops;
+
+    const movedId = rowIds[from];
+    setLastMovedId(movedId);
+    setRowIds((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+    sounds.playTap();
+    g.movePlayer(from, to);
+  };
+
+  const handleRemove = (idx: number) => {
+    setRowIds((prev) => prev.filter((_, i) => i !== idx));
+    g.removePlayer(idx);
+  };
+
+  useLayoutEffect(() => {
+    const prevTops = prevTopsRef.current;
+    if (!prevTops) return;
+    prevTopsRef.current = null;
+
+    for (const id of rowIds) {
+      const el = rowRefs.current[id];
+      if (!el || prevTops[id] === undefined) continue;
+      const newTop = el.getBoundingClientRect().top;
+      const deltaY = prevTops[id] - newTop;
+      if (deltaY !== 0) {
+        el.style.transition = "none";
+        el.style.transform = `translateY(${deltaY}px)`;
+        el.getBoundingClientRect(); // force reflow
+        el.style.transition = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transform = "translateY(0)";
+      }
+    }
+  }, [rowIds]);
+
+  useEffect(() => {
+    if (!lastMovedId) return;
+    const t = setTimeout(() => setLastMovedId(null), 400);
+    return () => clearTimeout(t);
+  }, [lastMovedId]);
 
   if (isOnline) {
     return (
@@ -905,12 +993,20 @@ function PlayersSheet({
       <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
         {g.players.map((p, i) => {
           const isActive = !g.inactivePlayers.includes(p);
+          const rowId = rowIds[i] || `fallback-${i}`;
+          const isJustMoved = lastMovedId === rowId;
           return (
-            <div key={i} className="flex items-center gap-1.5">
+            <div
+              key={rowId}
+              ref={(el) => {
+                rowRefs.current[rowId] = el;
+              }}
+              className="flex items-center gap-1.5"
+            >
               <div
-                className={`flex-1 flex items-center gap-2 rounded-2xl bg-background px-3.5 py-2.5 card-shadow border border-border/70 transition ${
-                  isActive ? "" : "opacity-50"
-                }`}
+                className={`flex-1 flex items-center gap-2 rounded-2xl bg-background px-3.5 py-2.5 card-shadow border transition-colors ${
+                  isJustMoved ? "border-pink/60 bg-pink/5" : "border-border/70"
+                } ${isActive ? "" : "opacity-50"}`}
               >
                 <button
                   type="button"
@@ -944,10 +1040,7 @@ function PlayersSheet({
                 <button
                   type="button"
                   disabled={i === 0}
-                  onClick={() => {
-                    sounds.playTap();
-                    g.movePlayer(i, i - 1);
-                  }}
+                  onClick={() => handleMove(i, i - 1)}
                   className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-20 active:scale-95 transition cursor-pointer"
                   title="Move up"
                   aria-label="Move up"
@@ -957,10 +1050,7 @@ function PlayersSheet({
                 <button
                   type="button"
                   disabled={i === g.players.length - 1}
-                  onClick={() => {
-                    sounds.playTap();
-                    g.movePlayer(i, i + 1);
-                  }}
+                  onClick={() => handleMove(i, i + 1)}
                   className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground disabled:opacity-20 active:scale-95 transition cursor-pointer"
                   title="Move down"
                   aria-label="Move down"
@@ -970,7 +1060,7 @@ function PlayersSheet({
               </div>
 
               <button
-                onClick={() => g.removePlayer(i)}
+                onClick={() => handleRemove(i)}
                 className="text-pink p-1.5 hover:bg-pink/10 rounded-xl transition cursor-pointer"
                 aria-label="Remove"
                 title="Remove player"

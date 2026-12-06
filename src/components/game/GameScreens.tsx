@@ -121,234 +121,142 @@ function SpecialRolesReveal({ assignments }: { assignments: Assignment[] }) {
   )
     return null;
 
+  const roleCards = [
+    guardianAngel && {
+      key: "guardian_angel",
+      emoji: "👼",
+      name: guardianAngel.playerName,
+      role: "Guardian Angel",
+      isImposter: false,
+      badgeClass: "bg-yellow/25 text-foreground border-yellow/40",
+      sub: guardianAngel.guardianAngelClue ? `“${guardianAngel.guardianAngelClue}”` : null,
+    },
+    initiator && {
+      key: "initiator",
+      emoji: "⚡",
+      name: initiator.playerName,
+      role: "Initiator",
+      isImposter: initiator.isImposter,
+      badgeClass: "bg-lime/20 text-foreground border-lime/30",
+      sub: null,
+    },
+    extraVoter && {
+      key: "extra_voter",
+      emoji: "🗳️",
+      name: extraVoter.playerName,
+      role: "Extra Voter",
+      isImposter: extraVoter.isImposter,
+      badgeClass: "bg-purple-100 text-purple-900 border-purple-300",
+      sub: null,
+    },
+    bountyHunter && {
+      key: "bounty_hunter",
+      emoji: "🎯",
+      name: bountyHunter.playerName,
+      role: "Bounty Hunter",
+      isImposter: false,
+      badgeClass: "bg-red-100 text-red-700 border-red-300",
+      sub: bountyHunter.bountyTargetName ? bountyHunter.bountyTargetName : null,
+    },
+    echo && {
+      key: "echo",
+      emoji: "🔁",
+      name: echo.playerName,
+      role: "The Echo",
+      isImposter: echo.isImposter,
+      badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-300",
+      sub: null,
+    },
+    jammer && {
+      key: "jammer",
+      emoji: "📡",
+      name: jammer.playerName,
+      role: "The Jammer",
+      isImposter: jammer.isImposter,
+      badgeClass: "bg-cyan-100 text-cyan-900 border-cyan-300",
+      sub: null,
+    },
+    interrogator && {
+      key: "interrogator",
+      emoji: "🔦",
+      name: interrogator.playerName,
+      role: "Interrogator",
+      isImposter: interrogator.isImposter,
+      badgeClass: "bg-orange-100 text-orange-900 border-orange-300",
+      sub: null,
+    },
+    silencer && {
+      key: "silencer",
+      emoji: "🤐",
+      name: silencer.playerName,
+      role: "The Silencer",
+      isImposter: silencer.isImposter,
+      badgeClass: "bg-rose-100 text-rose-900 border-rose-300",
+      sub: null,
+    },
+  ].filter(Boolean) as {
+    key: string;
+    emoji: string;
+    name: string;
+    role: string;
+    isImposter: boolean;
+    badgeClass: string;
+    sub: string | null;
+  }[];
+
   return (
-    <div className="rounded-2xl bg-card p-4 card-shadow border border-border/80 space-y-3 text-left">
-      <div className="flex items-center justify-between">
-        <p className="font-display text-[10px] font-extrabold tracking-widest text-muted-foreground uppercase flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-pink" /> SPECIAL ROLES REVEALED
-        </p>
-        <span className="text-[10px] bg-secondary font-bold px-2 py-0.5 rounded-full text-foreground/70">
-          Match Roles
-        </span>
-      </div>
+    <div className="rounded-2xl bg-card p-3.5 card-shadow border border-border/80 space-y-2.5 text-left">
+      <p className="font-display text-[10px] font-extrabold tracking-widest text-muted-foreground uppercase flex items-center gap-1.5">
+        <Sparkles className="h-3.5 w-3.5 text-pink" /> SPECIAL ROLES
+      </p>
 
-      <div className="space-y-2.5">
-        {guardianAngel && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">👼</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {guardianAngel.playerName}
+      <div className="grid grid-cols-2 gap-2">
+        {roleCards.map((c) => (
+          <div
+            key={c.key}
+            className="rounded-xl bg-secondary/45 p-2.5 border border-border/60 flex flex-col justify-between gap-1.5"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-lg shrink-0">{c.emoji}</span>
+              <span className="font-display font-extrabold text-sm text-foreground truncate">
+                {c.name}
+              </span>
+              {c.sub && (
+                <span className="text-[11px] font-bold text-muted-foreground truncate">
+                  · {c.sub}
                 </span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-yellow/20 text-foreground border border-yellow/40">
-                  GUARDIAN ANGEL · CREWMATE
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Defended the Impostor during discussion so others wouldn't vote them out.
-                {guardianAngel.guardianAngelClue && (
-                  <span className="block mt-0.5 font-bold text-pink">
-                    Impostor Clue seen: “{guardianAngel.guardianAngelClue}”
-                  </span>
-                )}
-              </p>
+              )}
             </div>
+            <span
+              className={`self-start text-[9px] font-extrabold px-2 py-0.5 rounded-full border uppercase tracking-wide ${
+                c.isImposter
+                  ? "bg-destructive/15 text-destructive border-destructive/30"
+                  : c.badgeClass
+              }`}
+            >
+              {c.role} · {c.isImposter ? "IMP" : "CREW"}
+            </span>
           </div>
-        )}
-
-        {initiator && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">⚡</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {initiator.playerName}
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    initiator.isImposter
-                      ? "bg-destructive/15 text-destructive border-destructive/30"
-                      : "bg-lime/20 text-foreground border-lime/30"
-                  }`}
-                >
-                  INITIATOR · {initiator.isImposter ? "IMPOSTOR" : "CREWMATE"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Chose which player spoke first during clue discussion.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {extraVoter && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">🗳️</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {extraVoter.playerName}
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    extraVoter.isImposter
-                      ? "bg-destructive/15 text-destructive border-destructive/30"
-                      : "bg-lime/20 text-foreground border-lime/30"
-                  }`}
-                >
-                  EXTRA VOTER · {extraVoter.isImposter ? "IMPOSTOR" : "CREWMATE"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Held an extra vote during the voting phase.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {bountyHunter && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">🎯</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {bountyHunter.playerName}
-                </span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-300">
-                  BOUNTY HUNTER · CREWMATE
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Secret Mission: Convince everyone to eliminate{" "}
-                <span className="font-bold text-foreground">{bountyHunter.bountyTargetName}</span>.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {echo && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">🔁</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {echo.playerName}
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    echo.isImposter
-                      ? "bg-destructive/15 text-destructive border-destructive/30"
-                      : "bg-emerald-100 text-emerald-900 border-emerald-300"
-                  }`}
-                >
-                  THE ECHO · {echo.isImposter ? "IMPOSTOR" : "CREWMATE"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Held the power to give an extra clue or force any player to immediately give a
-                second clue.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {jammer && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">📡</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {jammer.playerName}
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    jammer.isImposter
-                      ? "bg-destructive/15 text-destructive border-destructive/30"
-                      : "bg-cyan-100 text-cyan-900 border-cyan-300"
-                  }`}
-                >
-                  THE JAMMER · {jammer.isImposter ? "IMPOSTOR" : "CREWMATE"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Held the power to skip giving their own clue or jam any player to skip their clue.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {interrogator && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">🔦</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {interrogator.playerName}
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    interrogator.isImposter
-                      ? "bg-destructive/15 text-destructive border-destructive/30"
-                      : "bg-orange-100 text-orange-900 border-orange-300"
-                  }`}
-                >
-                  THE INTERROGATOR · {interrogator.isImposter ? "IMPOSTOR" : "CREWMATE"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Held the power to ask any 1 player a direct Yes/No question about the word.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {silencer && (
-          <div className="rounded-xl bg-secondary/50 p-3 border border-border/60 flex items-start gap-3">
-            <span className="text-2xl shrink-0">🤐</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
-                  {silencer.playerName}
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    silencer.isImposter
-                      ? "bg-destructive/15 text-destructive border-destructive/30"
-                      : "bg-rose-100 text-rose-900 border-rose-300"
-                  }`}
-                >
-                  THE SILENCER · {silencer.isImposter ? "IMPOSTOR" : "CREWMATE"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Held the power to silence 1 player during discussion until voting ended.
-              </p>
-            </div>
-          </div>
-        )}
+        ))}
 
         {alliedPartners.length > 0 && (
-          <div className="rounded-xl bg-purple-500/10 p-3 border border-purple-400/30 flex items-start gap-3">
-            <span className="text-2xl shrink-0">🤝</span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="font-display font-extrabold text-sm text-foreground">
+          <div className="col-span-2 rounded-xl bg-purple-500/10 px-3 py-2.5 border border-purple-400/30 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-lg shrink-0">🤝</span>
+              <div className="min-w-0">
+                <p className="font-display font-extrabold text-sm text-foreground truncate">
                   {alliedPartners.map((a) => a.playerName).join(" & ")}
-                </span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
-                  ALLIED IMPOSTOR DUO
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1 leading-snug">
-                Secretly knew each other's identity!
+                </p>
                 {rogueImpostors.length > 0 && (
-                  <span className="block mt-0.5 text-foreground/80 font-semibold">
-                    Rogue in the shadows: {rogueImpostors.map((a) => a.playerName).join(", ")}
-                  </span>
+                  <p className="text-[11px] text-foreground/75 font-semibold truncate">
+                    Rogue: {rogueImpostors.map((a) => a.playerName).join(", ")}
+                  </p>
                 )}
-              </p>
+              </div>
             </div>
+            <span className="shrink-0 text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300 uppercase">
+              Allied Duo
+            </span>
           </div>
         )}
       </div>
@@ -2701,49 +2609,47 @@ function ClassicResultScreen() {
           </div>
         )}
 
-        {/* Impostor Reveal Card */}
-        <div className="rounded-3xl bg-card p-5 card-shadow border border-border/80">
-          <p className="font-display text-xs font-extrabold tracking-widest text-muted-foreground uppercase">
-            THE IMPOSTORS WERE:
-          </p>
-          <h2 className="mt-1 font-display text-3xl sm:text-4xl font-black text-destructive">
-            {imposters.map((i) => i.playerName).join(", ")}
-          </h2>
-          {imposters.some((i) => i.clue) && (
-            <p className="mt-2 text-foreground/80 text-xs font-medium flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5">
-              <span>Hints:</span>
-              {imposters
-                .filter((i) => i.clue)
-                .map((i, idx) => (
-                  <span key={idx} className="inline-flex items-center gap-1">
-                    {idx > 0 && <span className="text-muted-foreground/50 mr-1">·</span>}
-                    <span>{i.playerName}</span>
-                    <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span>“{i.clue}”</span>
-                  </span>
-                ))}
-            </p>
-          )}
-        </div>
-
-        {/* Secret Word Card */}
-        <div className="rounded-2xl bg-card p-4 card-shadow border border-border/80 flex items-center justify-between">
-          <div className="text-left">
-            <p className="text-[10px] font-extrabold text-muted-foreground tracking-wider uppercase">
-              SECRET WORD
-            </p>
-            <p className="font-display text-2xl sm:text-3xl font-black text-pink mt-0.5">
-              {g.word}
-            </p>
-          </div>
-          {g.category && (
-            <div className="text-right">
+        {/* Unified Hero Reveal Card: Secret Word + Impostors */}
+        <div className="rounded-3xl bg-card p-4.5 card-shadow border border-border/80 space-y-3.5 text-left">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-[10px] font-extrabold text-muted-foreground tracking-wider uppercase">
-                CATEGORY
+                SECRET WORD
               </p>
-              <p className="font-bold text-foreground/80 text-sm mt-0.5">{g.category}</p>
+              <p className="font-display text-3xl font-black text-pink leading-tight truncate">
+                {g.word}
+              </p>
             </div>
-          )}
+            {g.category && (
+              <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-xs font-extrabold text-foreground/80 border border-border/60">
+                {g.category}
+              </span>
+            )}
+          </div>
+
+          <div className="rounded-2xl bg-destructive/8 border border-destructive/20 p-3 space-y-2">
+            <p className="font-display text-[10px] font-extrabold tracking-widest text-destructive uppercase">
+              {imposters.length === 1 ? "THE IMPOSTOR" : `THE IMPOSTORS (${imposters.length})`}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {imposters.map((imp, idx) => (
+                <div
+                  key={`${imp.playerName}-${idx}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 border border-destructive/25 shadow-2xs"
+                >
+                  <span className="text-xs">🕵️</span>
+                  <span className="font-display text-sm font-black text-destructive">
+                    {imp.playerName}
+                  </span>
+                  {imp.clue && (
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      · “{imp.clue}”
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Special Roles Reveal */}
@@ -2751,39 +2657,40 @@ function ClassicResultScreen() {
           <SpecialRolesReveal assignments={g.assignments} />
         </div>
 
-        <div className="pt-1">
+        <div className="pt-0.5 pb-2">
           <Link
             to="/history"
             className="inline-flex items-center gap-1.5 text-xs font-extrabold text-pink hover:text-pink/80 transition"
           >
-            <History className="h-3.5 w-3.5" /> View Match History →
+            <History className="h-3.5 w-3.5" /> View Match History{" "}
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
 
-      {/* Sticky Bottom Action Bar */}
-      <div className="sticky bottom-0 left-0 right-0 mt-2">
-        <div className="mx-auto max-w-md px-4 pb-4 pt-3 bg-linear-to-t from-background via-background/95 to-transparent space-y-2">
-          <button
-            type="button"
-            onClick={() => {
-              sounds.playTap();
-              g.newGame();
-            }}
-            className="w-full rounded-2xl bg-lime py-4 font-display text-lg font-extrabold text-foreground btn-3d flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Zap className="h-5 w-5 fill-foreground text-foreground" />
-            PLAY AGAIN (NEW WORD)
-          </button>
+      {/* Sleek 1-Row Sticky Bottom Action Bar */}
+      <div className="sticky bottom-0 left-0 right-0 mt-1">
+        <div className="mx-auto max-w-md px-4 pb-4 pt-3 bg-linear-to-t from-background via-background/95 to-transparent flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => {
               sounds.playTap();
               g.exitToLobby();
             }}
-            className="w-full rounded-2xl bg-secondary py-3 font-display text-sm font-bold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition cursor-pointer"
+            className="rounded-2xl bg-secondary px-5 py-3.5 font-display text-sm font-extrabold text-foreground card-shadow hover:bg-secondary/70 active:scale-95 transition cursor-pointer shrink-0"
           >
-            Back to Lobby
+            Lobby
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sounds.playTap();
+              g.newGame();
+            }}
+            className="flex-1 rounded-2xl bg-lime py-3.5 font-display text-base font-extrabold text-foreground btn-3d flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Zap className="h-4.5 w-4.5 fill-foreground text-foreground" />
+            PLAY AGAIN
           </button>
         </div>
       </div>
