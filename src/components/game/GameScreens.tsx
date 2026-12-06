@@ -486,62 +486,67 @@ export function RevealScreen() {
         </div>
 
         <div className="mx-auto w-full max-w-md flex-1 px-4 flex flex-col items-center justify-between py-6 text-center">
-          {/* Seating Order Indicator */}
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary text-xs font-black uppercase text-foreground/80 border border-border">
+          {/* Seating Order Indicator + Progress Dots */}
+          <div className="flex flex-col items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary text-xs font-display font-extrabold uppercase tracking-wider text-foreground/80 border border-border">
               <Users className="h-3.5 w-3.5 text-pink" /> Player {g.currentPlayerIndex + 1} of{" "}
               {g.assignments.length}
             </span>
+            <div className="flex items-center gap-1.5">
+              {g.assignments.map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-1.5 rounded-full transition-all ${
+                    idx === g.currentPlayerIndex
+                      ? "w-5 bg-pink"
+                      : idx < g.currentPlayerIndex
+                        ? "w-1.5 bg-foreground/40"
+                        : "w-1.5 bg-border"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
           {/* Hand-off Spotlight */}
-          <div className="w-full flex flex-col items-center space-y-4 my-auto">
+          <div className="w-full rounded-3xl bg-card p-8 card-shadow border border-border/80 flex flex-col items-center space-y-5 my-auto">
             <div className="relative">
-              <div className="h-24 w-24 rounded-3xl bg-lime/20 border-2 border-lime/50 grid place-items-center card-shadow animate-bounce">
-                <Smartphone className="h-12 w-12 text-foreground" strokeWidth={2.2} />
+              <div className="h-20 w-20 rounded-2xl bg-lime/25 border-2 border-lime/60 grid place-items-center card-shadow">
+                <Smartphone className="h-10 w-10 text-foreground" strokeWidth={2.2} />
               </div>
               <span className="absolute -top-2 -right-2 text-2xl">🤫</span>
             </div>
 
             <div className="space-y-1">
-              <span className="text-xs font-black uppercase tracking-widest text-muted-foreground block">
+              <span className="text-[11px] font-display font-extrabold uppercase tracking-widest text-muted-foreground block">
                 Pass the phone to
               </span>
-              <h1 className="font-display text-4xl sm:text-5xl font-black uppercase tracking-tight text-foreground drop-shadow-sm">
+              <h1 className="font-display text-4xl sm:text-5xl font-black uppercase tracking-tight text-foreground">
                 {assignment.playerName}
               </h1>
-            </div>
-
-            {/* Privacy Warning */}
-            <div className="rounded-2xl bg-secondary/60 border border-border/80 px-4 py-3 max-w-xs mx-auto text-xs font-semibold text-foreground/80 leading-relaxed card-shadow">
-              🙈 <strong className="text-foreground">Anti-Peek:</strong> Hand the phone over
-              privately so nobody else sees your secret card!
             </div>
           </div>
 
           {/* Action Button: I am [Player Name] */}
-          <div className="w-full space-y-2 select-none">
+          <div className="w-full select-none">
             <button
               type="button"
               onClick={() => {
                 sounds.playTap();
                 setIsHandedOver(true);
               }}
-              className="w-full rounded-2xl bg-lime py-4.5 font-display text-xl font-extrabold text-foreground btn-3d active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full rounded-2xl bg-lime py-4 font-display text-lg font-extrabold text-foreground btn-3d active:scale-[0.98] transition flex items-center justify-center gap-2 cursor-pointer"
             >
-              <UserCheck className="h-6 w-6" strokeWidth={2.5} /> I AM{" "}
+              <UserCheck className="h-5 w-5" strokeWidth={2.5} /> I AM{" "}
               {assignment.playerName.toUpperCase()}
             </button>
-            <p className="text-center text-xs font-semibold text-muted-foreground">
-              Tap when you are holding the phone privately
-            </p>
           </div>
         </div>
       </div>
     );
   }
 
-  const cardColor = assignment.isImposter ? "bg-[oklch(0.82_0.15_60)]" : "bg-yellow";
+  const cardColor = "bg-yellow";
   const softColor = assignment.isImposter ? "bg-[oklch(0.9_0.1_60)]" : "bg-[oklch(0.94_0.11_100)]";
 
   const startHold = () => {
