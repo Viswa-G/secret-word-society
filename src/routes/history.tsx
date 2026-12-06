@@ -132,26 +132,29 @@ function MatchDetailView({ match, onBack }: { match: MatchHistoryEntry; onBack: 
   return (
     <div className="min-h-dvh bg-background flex flex-col animate-in fade-in">
       {/* Top Bar - No delete button on single page history */}
-      <div className="mx-auto w-full max-w-md px-4">
-        <div className="flex items-center justify-between pt-4 pb-2">
-          <button
-            type="button"
-            onClick={() => {
-              sounds.playTap();
-              onBack();
-            }}
-            className="text-muted-foreground hover:text-foreground flex items-center justify-center p-2 rounded-2xl hover:bg-secondary/60 active:scale-95 transition"
-            aria-label="Back to match list"
-            title="Back to list"
-          >
-            <ArrowLeft className="h-6 w-6" />
-          </button>
+      {/* Sticky Top Navigation Bar */}
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border/50">
+        <div className="mx-auto w-full max-w-md px-4">
+          <div className="flex items-center justify-between pt-4 pb-2">
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                onBack();
+              }}
+              className="text-muted-foreground hover:text-foreground flex items-center justify-center p-2 rounded-2xl hover:bg-secondary/60 active:scale-95 transition"
+              aria-label="Back to match list"
+              title="Back to list"
+            >
+              <ArrowLeft className="h-6 w-6" />
+            </button>
 
-          <h1 className="font-display text-lg font-black uppercase tracking-tight text-foreground">
-            MATCH DETAILS
-          </h1>
+            <h1 className="font-display text-lg font-black uppercase tracking-tight text-foreground">
+              MATCH DETAILS
+            </h1>
 
-          <div className="w-10" />
+            <div className="w-10" />
+          </div>
         </div>
       </div>
 
@@ -323,37 +326,39 @@ function MatchHistoryPage() {
   return (
     <div className="min-h-dvh bg-background flex flex-col">
       {/* Top Navigation Bar */}
-      <div className="mx-auto w-full max-w-md px-4">
-        <div className="flex items-center justify-between pt-4 pb-2">
-          <Link
-            to="/"
-            className="text-muted-foreground hover:text-foreground flex items-center justify-center p-2 rounded-2xl hover:bg-secondary/60 active:scale-95 transition"
-            aria-label="Back to Lobby"
-            title="Back to Lobby"
-          >
-            <ArrowLeft className="h-6 w-6" />
-          </Link>
-
-          <h1 className="font-display text-lg font-black uppercase tracking-tight text-foreground">
-            MATCH HISTORY
-          </h1>
-
-          {history.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => {
-                sounds.playTap();
-                setShowClearConfirm(true);
-              }}
-              className="text-muted-foreground/70 hover:text-destructive p-2 rounded-2xl hover:bg-destructive/10 transition active:scale-95"
-              aria-label="Clear all match history"
-              title="Clear all history"
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border/50">
+        <div className="mx-auto w-full max-w-md px-4">
+          <div className="flex items-center justify-between pt-4 pb-2">
+            <Link
+              to="/"
+              className="text-muted-foreground hover:text-foreground flex items-center justify-center p-2 rounded-2xl hover:bg-secondary/60 active:scale-95 transition"
+              aria-label="Back to Lobby"
+              title="Back to Lobby"
             >
-              <Trash2 className="h-5 w-5" />
-            </button>
-          ) : (
-            <div className="w-10" />
-          )}
+              <ArrowLeft className="h-6 w-6" />
+            </Link>
+
+            <h1 className="font-display text-lg font-black uppercase tracking-tight text-foreground">
+              MATCH HISTORY
+            </h1>
+
+            {history.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  sounds.playTap();
+                  setShowClearConfirm(true);
+                }}
+                className="text-muted-foreground/70 hover:text-destructive p-2 rounded-2xl hover:bg-destructive/10 transition active:scale-95"
+                aria-label="Clear all match history"
+                title="Clear all history"
+              >
+                <Trash2 className="h-5 w-5" />
+              </button>
+            ) : (
+              <div className="w-10" />
+            )}
+          </div>
         </div>
       </div>
 
