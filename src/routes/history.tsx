@@ -40,7 +40,7 @@ function RoleBadge({ player }: { player: MatchHistoryPlayer }) {
   if (player.specialRole === "interrogator") {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-orange-100 text-orange-900 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-300 dark:border-orange-700">
-        <Flashlight className="h-3 w-3" /> Interrogator · {player.isImposter ? "Impostor" : "Crew"}
+        <Flashlight className="h-3 w-3" /> Sheriff · {player.isImposter ? "Impostor" : "Crew"}
       </span>
     );
   }
@@ -48,7 +48,7 @@ function RoleBadge({ player }: { player: MatchHistoryPlayer }) {
   if (player.specialRole === "silencer") {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-900 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-700">
-        <MicOff className="h-3 w-3" /> Silencer · {player.isImposter ? "Impostor" : "Crew"}
+        <MicOff className="h-3 w-3" /> Censor · {player.isImposter ? "Impostor" : "Crew"}
       </span>
     );
   }

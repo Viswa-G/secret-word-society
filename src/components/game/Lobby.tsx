@@ -482,15 +482,15 @@ export function Lobby() {
               },
               {
                 key: "interrogator",
-                emoji: "🔦",
-                label: "Interrogator",
+                emoji: "⭐",
+                label: "Sheriff",
                 enabled: g.interrogatorEnabled,
                 toggle: () => g.setInterrogatorEnabled(!g.interrogatorEnabled),
               },
               {
                 key: "silencer",
                 emoji: "🤐",
-                label: "Silencer",
+                label: "Censor",
                 enabled: g.silencerEnabled,
                 toggle: () => g.setSilencerEnabled(!g.silencerEnabled),
               },
@@ -1271,14 +1271,14 @@ function RolesSheet({
         />
         <ToggleRow
           icon={<Flashlight className="h-5 w-5 text-orange-500" />}
-          title="THE INTERROGATOR 🔦"
-          subtitle="Crewmate or Impostor. Can pick 1 player during discussion and ask them one direct Yes/No question about the word."
+          title="THE SHERIFF ⭐"
+          subtitle="Crewmate or Impostor. During the game, can pick 1 player and ask them a Yes/No question about their hint."
           checked={g.interrogatorEnabled}
           onChange={(b) => guardHost() && g.setInterrogatorEnabled(b)}
         />
         <ToggleRow
           icon={<MicOff className="h-5 w-5 text-rose-500" />}
-          title="THE SILENCER 🤐"
+          title="THE CENSOR 🤐"
           subtitle="Crewmate or Impostor. Can pick 1 player during discussion — they cannot speak or defend themselves until voting ends."
           checked={g.silencerEnabled}
           onChange={(b) => guardHost() && g.setSilencerEnabled(b)}

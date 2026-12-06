@@ -179,9 +179,9 @@ function SpecialRolesReveal({ assignments }: { assignments: Assignment[] }) {
     },
     interrogator && {
       key: "interrogator",
-      emoji: "🔦",
+      emoji: "⭐",
       name: interrogator.playerName,
-      role: "Interrogator",
+      role: "Sheriff",
       isImposter: interrogator.isImposter,
       badgeClass: "bg-orange-100 text-orange-900 border-orange-300",
       sub: null,
@@ -190,7 +190,7 @@ function SpecialRolesReveal({ assignments }: { assignments: Assignment[] }) {
       key: "silencer",
       emoji: "🤐",
       name: silencer.playerName,
-      role: "The Silencer",
+      role: "The Censor",
       isImposter: silencer.isImposter,
       badgeClass: "bg-rose-100 text-rose-900 border-rose-300",
       sub: null,
@@ -877,7 +877,7 @@ export function RevealScreen() {
                           : "bg-orange-100 text-orange-900 border-orange-300"
                       }`}
                     >
-                      <Flashlight className="h-4 w-4 text-orange-600" /> THE INTERROGATOR
+                      <Flashlight className="h-4 w-4 text-orange-600" /> THE SHERIFF
                     </div>
                     {assignment.isImposter ? (
                       <div className="space-y-1">
@@ -911,7 +911,7 @@ export function RevealScreen() {
                           : "bg-rose-100 text-rose-900 border-rose-300"
                       }`}
                     >
-                      <MicOff className="h-4 w-4 text-rose-600" /> THE SILENCER
+                      <MicOff className="h-4 w-4 text-rose-600" /> THE CENSOR
                     </div>
                     {assignment.isImposter ? (
                       <div className="space-y-1">
@@ -1043,9 +1043,9 @@ export function RevealScreen() {
             } else if (hasJammer) {
               specialButtonText = "REVEAL THE JAMMER";
             } else if (hasInterrogator) {
-              specialButtonText = "REVEAL THE INTERROGATOR";
+              specialButtonText = "REVEAL THE SHERIFF";
             } else if (hasSilencer) {
-              specialButtonText = "REVEAL THE SILENCER";
+              specialButtonText = "REVEAL THE CENSOR";
             }
 
             return (
@@ -2371,9 +2371,9 @@ function MatchRecapModal({
   const jammer = assignments.find((a) => a.specialRole === "jammer");
   if (jammer) specialRolesList.push(`📡 Jammer: ${jammer.playerName}`);
   const interrogator = assignments.find((a) => a.specialRole === "interrogator");
-  if (interrogator) specialRolesList.push(`🔦 Interrogator: ${interrogator.playerName}`);
+  if (interrogator) specialRolesList.push(`⭐ Sheriff: ${interrogator.playerName}`);
   const silencer = assignments.find((a) => a.specialRole === "silencer");
-  if (silencer) specialRolesList.push(`🤐 Silencer: ${silencer.playerName}`);
+  if (silencer) specialRolesList.push(`🤐 Censor: ${silencer.playerName}`);
   const allied = assignments.filter((a) => a.knownTeammateName);
   if (allied.length > 0) {
     specialRolesList.push(`🤝 Duo: ${allied.map((a) => a.playerName).join(" & ")}`);
@@ -2810,22 +2810,22 @@ export function InitiatorScreen() {
     interrogatorName && {
       key: "interrogator",
       player: interrogatorName,
-      label: "The Interrogator",
+      label: "The Sheriff",
       icon: <Flashlight className="h-3.5 w-3.5 text-orange-700" />,
       border: "border-orange-400/70",
       pill: "bg-orange-100 text-orange-900 border-orange-300",
-      rule: "Can ask any 1 player a direct Yes/No question about the word.",
+      rule: "During the game, can ask any 1 player a Yes/No question about their hint.",
     },
     silencerName && {
       key: "silencer",
       player: silencerName,
-      label: "The Silencer",
+      label: "The Censor",
       icon: <MicOff className="h-3.5 w-3.5 text-rose-700" />,
       border: "border-rose-400/70",
       pill: "bg-rose-100 text-rose-900 border-rose-300",
       rule: "Can silence 1 player until voting ends.",
     },
-  ].filter((r): r is NonNullable<typeof r> => Boolean(r));
+  ].filter((r): r is Exclude<typeof r, "" | false | null | undefined> => Boolean(r));
 
   return (
     <div className="min-h-dvh bg-background flex flex-col animate-in fade-in">
