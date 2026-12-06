@@ -158,7 +158,7 @@ export function Lobby() {
   };
 
   return (
-    <div className="min-h-dvh bg-background pb-24">
+    <div className="min-h-dvh bg-background">
       <div className="mx-auto max-w-md px-4 pt-4">
         {/* Header Bar with Sound, Centered Logo & Hamburger Menu */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-2">
