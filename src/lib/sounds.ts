@@ -120,18 +120,26 @@ class SoundManager {
     return this.muted ? 0 : this.volume;
   }
 
+  public getLastVolume(): number {
+    return this.volume > 0 ? this.volume : 100;
+  }
+
   public setVolume(vol: number): number {
     const snapped = Math.max(0, Math.min(100, Math.round(vol / 10) * 10));
-    this.volume = snapped;
-    this.muted = snapped === 0;
+    if (snapped > 0) {
+      this.volume = snapped;
+      this.muted = false;
+    } else {
+      this.muted = true;
+    }
     if (this.masterGain) {
-      this.masterGain.gain.value = snapped / 100;
+      this.masterGain.gain.value = this.muted ? 0 : this.volume / 100;
     }
     if (typeof window !== "undefined") {
-      localStorage.setItem("sws_sound_volume", String(snapped));
+      localStorage.setItem("sws_sound_volume", String(this.volume));
       localStorage.setItem("sws_sound_muted", this.muted ? "true" : "false");
     }
-    return snapped;
+    return this.getVolume();
   }
 
   public setMuted(muted: boolean) {

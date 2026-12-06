@@ -7,21 +7,18 @@ import {
   Play,
   Crown,
   Share2,
-  Star,
   Lightbulb,
   AlarmClock,
   X,
   Plus,
   Minus,
   Box,
-  Shield,
   Zap,
   Vote,
   Target,
   Sparkles,
   Volume2,
   VolumeX,
-  Trophy,
   History,
   Menu,
   ChevronUp,
@@ -91,15 +88,13 @@ export function Lobby() {
     : activePlayersCount >= 3 && g.categories.length >= 1;
 
   const onStart = () => {
-    if (isOnline) {
-      if (activePlayersCount < 3) return toast.error("Need at least 3 players to start");
-      if (g.categories.length < 1) return toast.error("Select at least 1 category");
-      g.startGame();
-    } else {
-      if (g.players.length < 3) return toast.error("Add at least 3 players");
-      if (g.categories.length < 1) return toast.error("Select at least 1 category");
-      g.startGame();
+    if (activePlayersCount < 3) {
+      return toast.error(
+        isOnline ? "Need at least 3 players to start" : "Need at least 3 active players",
+      );
     }
+    if (g.categories.length < 1) return toast.error("Select at least 1 category");
+    g.startGame();
   };
 
   const toggleMode = (mode: "classic" | "online") => {
@@ -129,10 +124,35 @@ export function Lobby() {
   const copyInviteLink = () => {
     if (!g.roomId) return;
     const url = `${window.location.origin}/?room=${g.roomId}`;
-    navigator.clipboard
-      .writeText(url)
-      .then(() => toast.success("Invite link copied to clipboard!"))
-      .catch(() => toast.error("Failed to copy link"));
+    const fallbackCopy = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) {
+          toast.success("Invite link copied to clipboard!");
+        } else {
+          toast.error("Failed to copy link");
+        }
+      } catch {
+        toast.error("Failed to copy link");
+      }
+    };
+
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(url)
+        .then(() => toast.success("Invite link copied to clipboard!"))
+        .catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
   };
 
   return (
@@ -664,7 +684,7 @@ export function Lobby() {
       <div className="sticky bottom-0 left-0 right-0 mt-6">
         <div className="mx-auto max-w-md px-4 pb-4 pt-3 bg-linear-to-t from-background via-background/95 to-transparent">
           {isOnline && !isHost ? (
-            <div className="rounded-2xl bg-secondary/80 py-4.5 font-display text-md font-bold text-center text-muted-foreground card-shadow animate-pulse">
+            <div className="rounded-2xl bg-secondary/80 py-4.5 font-display text-base font-bold text-center text-muted-foreground card-shadow animate-pulse">
               🎮 WAITING FOR HOST TO START GAME
             </div>
           ) : (
@@ -715,25 +735,6 @@ export function Lobby() {
           }}
         />
       )}
-    </div>
-  );
-}
-
-function Section({
-  icon,
-  title,
-  children,
-}: {
-  icon: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-2xl bg-card p-4 card-shadow">
-      <div className="mb-3 flex items-center gap-2 text-sm font-bold tracking-wider text-foreground/70">
-        <span className="text-base">{icon}</span> {title}
-      </div>
-      {children}
     </div>
   );
 }
@@ -1119,6 +1120,10 @@ function PlayersSheet({
 
 function CategoriesSheet({ onClose }: { onClose: () => void }) {
   const g = useGame();
+  const availableCategories =
+    g.gameMode === "online" && g.onlineCustomCategories.length > 0
+      ? g.onlineCustomCategories
+      : g.customCategories;
   return (
     <BottomSheet
       title="SELECT CATEGORIES"
@@ -1126,7 +1131,7 @@ function CategoriesSheet({ onClose }: { onClose: () => void }) {
       onClose={onClose}
     >
       <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
-        {g.customCategories.map((c) => {
+        {availableCategories.map((c) => {
           const selected = g.categories.includes(c.id);
           return (
             <button
@@ -1363,7 +1368,7 @@ function SoundSheet({
   onChange: (nextVolume: number) => void;
   onClose: () => void;
 }) {
-  const lastVolumeRef = useRef(volume > 0 ? volume : 100);
+  const lastVolumeRef = useRef(sounds.getLastVolume());
   if (volume > 0) {
     lastVolumeRef.current = volume;
   }
@@ -1376,7 +1381,7 @@ function SoundSheet({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => onChange(volume > 0 ? 0 : lastVolumeRef.current || 100)}
+              onClick={() => onChange(volume > 0 ? 0 : lastVolumeRef.current)}
               className="h-11 w-11 rounded-xl bg-card hover:bg-secondary flex items-center justify-center border border-border/80 shadow-xs active:scale-95 transition cursor-pointer"
               aria-label={volume === 0 ? "Unmute audio" : "Mute audio"}
               title={volume === 0 ? "Unmute" : "Mute"}
