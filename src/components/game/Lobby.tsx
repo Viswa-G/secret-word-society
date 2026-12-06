@@ -12,6 +12,7 @@ import {
   AlarmClock,
   X,
   Plus,
+  Minus,
   Box,
   Shield,
   Zap,
@@ -38,7 +39,7 @@ import { sounds } from "@/lib/sounds";
 import { TimerModal } from "@/components/game/TimerModal";
 import { formatDuration } from "@/lib/utils";
 
-type Sheet = null | "players" | "categories" | "imposters" | "timer" | "menu" | "roles";
+type Sheet = null | "players" | "categories" | "imposters" | "timer" | "menu" | "roles" | "sound";
 
 const AVATARS = [
   "🐱",
@@ -65,7 +66,7 @@ export function Lobby() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState(g.localPlayer.name);
-  const [isMuted, setIsMuted] = useState(() => sounds.isMuted());
+  const [soundVolume, setSoundVolume] = useState(() => sounds.getVolume());
 
   // Auto-connect if gameMode is online and roomId is present
   useEffect(() => {
@@ -137,10 +138,27 @@ export function Lobby() {
   return (
     <div className="min-h-dvh bg-background pb-24">
       <div className="mx-auto max-w-md px-4 pt-4">
-        {/* Header Bar with Centered Logo & Hamburger Menu */}
+        {/* Header Bar with Sound, Centered Logo & Hamburger Menu */}
         <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-2">
-          {/* Left spacer for perfect centering */}
-          <div className="w-10" />
+          {/* Left Sound Volume Button */}
+          <div className="flex items-center justify-start">
+            <button
+              type="button"
+              onClick={() => {
+                sounds.playTap();
+                setSheet("sound");
+              }}
+              className="text-muted-foreground/80 hover:text-foreground flex items-center justify-center p-2 rounded-2xl hover:bg-secondary/60 active:scale-95 transition cursor-pointer"
+              aria-label="Sound volume"
+              title={`Sound: ${soundVolume}%`}
+            >
+              {soundVolume === 0 ? (
+                <VolumeX className="h-6 w-6 text-destructive" strokeWidth={2.4} />
+              ) : (
+                <Volume2 className="h-6 w-6 text-foreground" strokeWidth={2.4} />
+              )}
+            </button>
+          </div>
 
           {/* Game Logo Badge (matches in-game header) */}
           <div className="flex items-center justify-center">
@@ -661,15 +679,16 @@ export function Lobby() {
         </div>
       </div>
 
-      {sheet === "menu" && (
-        <MenuSheet
-          onClose={() => setSheet(null)}
-          isMuted={isMuted}
-          onToggleSound={() => {
-            const next = sounds.toggleMute();
-            setIsMuted(next);
-            if (!next) sounds.playTap();
+      {sheet === "menu" && <MenuSheet onClose={() => setSheet(null)} />}
+      {sheet === "sound" && (
+        <SoundSheet
+          volume={soundVolume}
+          onChange={(nextVol) => {
+            const snapped = sounds.setVolume(nextVol);
+            setSoundVolume(snapped);
+            if (snapped > 0) sounds.playTap();
           }}
+          onClose={() => setSheet(null)}
         />
       )}
       {sheet === "players" && (
@@ -1275,16 +1294,7 @@ function RolesSheet({
   );
 }
 
-function MenuSheet({
-  onClose,
-  isMuted,
-  onToggleSound,
-}: {
-  onClose: () => void;
-  isMuted: boolean;
-  onToggleSound: () => void;
-}) {
-  const g = useGame();
+function MenuSheet({ onClose }: { onClose: () => void }) {
   return (
     <BottomSheet title="GAME MENU" onClose={onClose}>
       <div className="space-y-2.5 pb-2">
@@ -1331,38 +1341,6 @@ function MenuSheet({
           </div>
           <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition" />
         </Link>
-
-        {/* Sound Toggle */}
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-secondary/50 border border-border/70">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-card flex items-center justify-center text-foreground border border-border/80 shadow-xs">
-              {isMuted ? (
-                <VolumeX className="h-5 w-5 text-destructive" strokeWidth={2.2} />
-              ) : (
-                <Volume2 className="h-5 w-5 text-foreground" strokeWidth={2.2} />
-              )}
-            </div>
-            <div>
-              <span className="font-display font-extrabold text-sm text-foreground block">
-                Sound Effects
-              </span>
-              <span className="text-xs text-muted-foreground block">
-                {isMuted ? "Audio is muted" : "Audio is active"}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onToggleSound}
-            className={`px-3.5 py-1.5 rounded-xl font-display text-xs font-black uppercase transition active:scale-95 cursor-pointer ${
-              isMuted
-                ? "bg-secondary text-muted-foreground hover:text-foreground"
-                : "bg-lime text-foreground btn-3d"
-            }`}
-          >
-            {isMuted ? "Unmute" : "Mute"}
-          </button>
-        </div>
       </div>
 
       <button
@@ -1371,6 +1349,118 @@ function MenuSheet({
         className="mt-3 w-full rounded-2xl bg-foreground py-3.5 font-display font-extrabold text-background cursor-pointer"
       >
         CLOSE
+      </button>
+    </BottomSheet>
+  );
+}
+
+function SoundSheet({
+  volume,
+  onChange,
+  onClose,
+}: {
+  volume: number;
+  onChange: (nextVolume: number) => void;
+  onClose: () => void;
+}) {
+  const lastVolumeRef = useRef(volume > 0 ? volume : 100);
+  if (volume > 0) {
+    lastVolumeRef.current = volume;
+  }
+
+  return (
+    <BottomSheet title="SOUND VOLUME" onClose={onClose}>
+      <div className="space-y-4 pb-2">
+        {/* Current Volume Display */}
+        <div className="flex items-center justify-between rounded-2xl bg-secondary/50 border border-border/70 px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onChange(volume > 0 ? 0 : lastVolumeRef.current || 100)}
+              className="h-11 w-11 rounded-xl bg-card hover:bg-secondary flex items-center justify-center border border-border/80 shadow-xs active:scale-95 transition cursor-pointer"
+              aria-label={volume === 0 ? "Unmute audio" : "Mute audio"}
+              title={volume === 0 ? "Unmute" : "Mute"}
+            >
+              {volume === 0 ? (
+                <VolumeX className="h-5 w-5 text-destructive" strokeWidth={2.3} />
+              ) : (
+                <Volume2 className="h-5 w-5 text-foreground" strokeWidth={2.3} />
+              )}
+            </button>
+            <div>
+              <span className="font-display font-extrabold text-sm text-foreground block">
+                Sound Effects
+              </span>
+              <span className="text-xs text-muted-foreground block">
+                {volume === 0 ? "Audio is muted" : `Volume at ${volume}%`}
+              </span>
+            </div>
+          </div>
+          <span className="font-display text-2xl font-black text-foreground tabular-nums">
+            {volume}%
+          </span>
+        </div>
+
+        {/* Range Slider + -10 / +10 Controls */}
+        <div className="rounded-2xl bg-secondary/40 border border-border/60 p-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onChange(Math.max(0, volume - 10))}
+              disabled={volume <= 0}
+              className="h-10 w-10 shrink-0 rounded-xl bg-card border border-border/80 flex items-center justify-center text-foreground hover:bg-secondary active:scale-95 disabled:opacity-40 transition cursor-pointer"
+              aria-label="Decrease volume by 10"
+            >
+              <Minus className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={10}
+              value={volume}
+              onChange={(e) => onChange(Number(e.target.value))}
+              aria-label="Sound volume range"
+              className="w-full h-2.5 rounded-full appearance-none cursor-pointer bg-border accent-lime"
+            />
+
+            <button
+              type="button"
+              onClick={() => onChange(Math.min(100, volume + 10))}
+              disabled={volume >= 100}
+              className="h-10 w-10 shrink-0 rounded-xl bg-card border border-border/80 flex items-center justify-center text-foreground hover:bg-secondary active:scale-95 disabled:opacity-40 transition cursor-pointer"
+              aria-label="Increase volume by 10"
+            >
+              <Plus className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground px-1">
+            <button
+              type="button"
+              onClick={() => onChange(0)}
+              className="hover:text-foreground transition cursor-pointer"
+            >
+              Mute (0%)
+            </button>
+            <button
+              type="button"
+              onClick={() => onChange(100)}
+              className="hover:text-foreground transition cursor-pointer"
+            >
+              Max (100%)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="mt-3 w-full rounded-2xl bg-foreground py-3.5 font-display font-extrabold text-background cursor-pointer"
+      >
+        DONE
       </button>
     </BottomSheet>
   );

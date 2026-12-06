@@ -4,7 +4,9 @@ import { haptics } from "./haptics";
 
 class SoundManager {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   private muted: boolean = false;
+  private volume: number = 100;
   private unlocked: boolean = false;
   private listenersAttached: boolean = false;
   private readonly unlockEvents = [
@@ -17,8 +19,16 @@ class SoundManager {
 
   constructor() {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("sws_sound_muted");
-      this.muted = saved === "true";
+      const savedVol = localStorage.getItem("sws_sound_volume");
+      const savedMuted = localStorage.getItem("sws_sound_muted");
+      if (savedVol !== null && !Number.isNaN(Number(savedVol))) {
+        const clamped = Math.max(0, Math.min(100, Math.round(Number(savedVol) / 10) * 10));
+        this.volume = clamped;
+        this.muted = clamped === 0 || savedMuted === "true";
+      } else {
+        this.muted = savedMuted === "true";
+        this.volume = this.muted ? 0 : 100;
+      }
       this.attachUnlockListeners();
       this.attachVisibilityListener();
     }
@@ -93,12 +103,48 @@ class SoundManager {
     return this.ctx;
   }
 
+  private getOutputNode(ctx: AudioContext): AudioNode {
+    if (!this.masterGain) {
+      this.masterGain = ctx.createGain();
+      this.masterGain.connect(ctx.destination);
+    }
+    this.masterGain.gain.value = this.muted ? 0 : this.volume / 100;
+    return this.masterGain;
+  }
+
   public isMuted(): boolean {
-    return this.muted;
+    return this.muted || this.volume === 0;
+  }
+
+  public getVolume(): number {
+    return this.muted ? 0 : this.volume;
+  }
+
+  public setVolume(vol: number): number {
+    const snapped = Math.max(0, Math.min(100, Math.round(vol / 10) * 10));
+    this.volume = snapped;
+    this.muted = snapped === 0;
+    if (this.masterGain) {
+      this.masterGain.gain.value = snapped / 100;
+    }
+    if (typeof window !== "undefined") {
+      localStorage.setItem("sws_sound_volume", String(snapped));
+      localStorage.setItem("sws_sound_muted", this.muted ? "true" : "false");
+    }
+    return snapped;
   }
 
   public setMuted(muted: boolean) {
     this.muted = muted;
+    if (!muted && this.volume === 0) {
+      this.volume = 100;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("sws_sound_volume", "100");
+      }
+    }
+    if (this.masterGain) {
+      this.masterGain.gain.value = this.muted ? 0 : this.volume / 100;
+    }
     if (typeof window !== "undefined") {
       localStorage.setItem("sws_sound_muted", muted ? "true" : "false");
     }
@@ -130,7 +176,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getOutputNode(ctx));
 
       osc.start(now);
       osc.stop(now + 0.2);
@@ -159,7 +205,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getOutputNode(ctx));
 
       osc.start(now);
       osc.stop(now + 0.05);
@@ -190,7 +236,7 @@ class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.getOutputNode(ctx));
 
         osc.start(now + start);
         osc.stop(now + start + dur);
@@ -220,7 +266,7 @@ class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.001, time + 0.06);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.getOutputNode(ctx));
 
         osc.start(time);
         osc.stop(time + 0.07);
@@ -253,7 +299,7 @@ class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.getOutputNode(ctx));
 
         osc.start(start);
         osc.stop(start + dur);
@@ -286,7 +332,7 @@ class SoundManager {
         gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(this.getOutputNode(ctx));
 
         osc.start(start);
         osc.stop(start + dur);
@@ -316,7 +362,7 @@ class SoundManager {
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getOutputNode(ctx));
 
       osc.start(now);
       osc.stop(now + 0.06);
