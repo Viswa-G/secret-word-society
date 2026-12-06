@@ -103,23 +103,12 @@ class SoundManager {
     return this.ctx;
   }
 
-  private getMasterGainValue(): number {
-    return this.muted ? 0 : (this.volume / 100) * 4.5;
-  }
-
   private getOutputNode(ctx: AudioContext): AudioNode {
     if (!this.masterGain) {
       this.masterGain = ctx.createGain();
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -2;
-      compressor.knee.value = 6;
-      compressor.ratio.value = 12;
-      compressor.attack.value = 0.001;
-      compressor.release.value = 0.08;
-      this.masterGain.connect(compressor);
-      compressor.connect(ctx.destination);
+      this.masterGain.connect(ctx.destination);
     }
-    this.masterGain.gain.value = this.getMasterGainValue();
+    this.masterGain.gain.value = this.muted ? 0 : this.volume / 100;
     return this.masterGain;
   }
 
@@ -144,7 +133,7 @@ class SoundManager {
       this.muted = true;
     }
     if (this.masterGain) {
-      this.masterGain.gain.value = this.getMasterGainValue();
+      this.masterGain.gain.value = this.muted ? 0 : this.volume / 100;
     }
     if (typeof window !== "undefined") {
       localStorage.setItem("sws_sound_volume", String(this.volume));
@@ -162,7 +151,7 @@ class SoundManager {
       }
     }
     if (this.masterGain) {
-      this.masterGain.gain.value = this.getMasterGainValue();
+      this.masterGain.gain.value = this.muted ? 0 : this.volume / 100;
     }
     if (typeof window !== "undefined") {
       localStorage.setItem("sws_sound_muted", muted ? "true" : "false");
