@@ -583,10 +583,10 @@ export function RevealScreen() {
         <TopBar onClose={g.exitToLobby} />
       </div>
 
-      <div className="mx-auto w-full max-w-md flex-1 px-4 flex flex-col items-center justify-center pb-6">
+      <div className="mx-auto w-full max-w-md flex-1 px-4 flex flex-col items-center justify-between py-6">
         {/* Progress Pill */}
-        {!isOnline && g.assignments.length > 0 && (
-          <div className="mb-3 flex items-center gap-2 rounded-full bg-secondary/90 border border-border/60 px-3.5 py-1 text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
+        {!isOnline && g.assignments.length > 0 ? (
+          <div className="flex items-center gap-2 rounded-full bg-secondary/90 border border-border/60 px-3.5 py-1 text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
             <span>
               Card {g.currentPlayerIndex + 1} of {g.assignments.length}
             </span>
@@ -599,11 +599,13 @@ export function RevealScreen() {
               </>
             )}
           </div>
+        ) : (
+          <div />
         )}
 
         {/* 3D Perspective Card Container */}
         <div
-          className="relative w-full aspect-3/4 max-h-[60vh] select-none touch-none"
+          className="relative w-full aspect-3/4 max-h-[58vh] my-auto select-none touch-none"
           style={{ perspective: "1200px" }}
           onPointerDown={startHold}
           onPointerUp={endHold}
@@ -1045,7 +1047,7 @@ export function RevealScreen() {
                   g.nextPlayer();
                 }}
                 disabled={!canNext}
-                className={`mt-8 w-full max-w-sm rounded-2xl py-4 font-display text-lg font-extrabold flex items-center justify-center gap-2 transition ${
+                className={`w-full rounded-2xl py-4 font-display text-lg font-extrabold flex items-center justify-center gap-2 transition ${
                   canNext
                     ? "bg-lime text-foreground btn-3d active:scale-[0.98] cursor-pointer"
                     : "bg-secondary text-muted-foreground opacity-60 cursor-not-allowed"
