@@ -18,6 +18,8 @@ import {
   FileUp,
   Info,
   Search,
+  Download,
+  FileJson,
 } from "lucide-react";
 import type { WordEntry } from "@/data/categories";
 import { getTempStorage, clearTempStorage } from "@/lib/temp-storage";
@@ -197,6 +199,14 @@ function WordBoxComponent() {
   const [importJsonText, setImportJsonText] = useState<string>("");
   const [importMode, setImportMode] = useState<"append" | "replace">("append");
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
+  // Export modal state
+  const [exportPayload, setExportPayload] = useState<{
+    name: string;
+    emoji: string;
+    json: string;
+    count: number;
+    note?: string;
+  } | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [playedFilter, setPlayedFilter] = useState<"all" | "unplayed" | "played">("all");
   const [storageVersion, setStorageVersion] = useState<number>(0);
@@ -439,6 +449,70 @@ function WordBoxComponent() {
     }
   };
 
+  // Build the exportable JSON for one category (same shape that IMPORT JSON accepts)
+  const buildExportJson = (name: string, words: WordEntry[]) =>
+    JSON.stringify(
+      {
+        category: name,
+        words: words.map((w) => ({
+          word: w.word.trim(),
+          clues: w.clues.map((c) => c.trim()).filter(Boolean),
+        })),
+      },
+      null,
+      2,
+    );
+
+  // Open the export modal with a category's saved words
+  const handleOpenExport = (name: string, emoji: string, words: WordEntry[]) => {
+    const cleaned = words.filter((w) => w.word.trim());
+    if (cleaned.length === 0) {
+      toast.error("This category has no words to export.");
+      return;
+    }
+    setExportPayload({
+      name,
+      emoji,
+      json: buildExportJson(name, cleaned),
+      count: cleaned.length,
+    });
+  };
+
+  // Open the export modal with the current editor list (including unsaved edits)
+  const handleExportCurrentEdits = () => {
+    if (!selectedCategory) return;
+    const cleaned = editingWords.filter((w) => w.word.trim());
+    if (cleaned.length === 0) {
+      toast.error("This category has no words to export.");
+      return;
+    }
+    setExportPayload({
+      name: selectedCategory.name,
+      emoji: selectedCategory.emoji,
+      json: buildExportJson(selectedCategory.name, cleaned),
+      count: cleaned.length,
+      note: "This export includes your unsaved edits in the list below.",
+    });
+  };
+
+  // Download the exported JSON as a .json file
+  const handleDownloadExport = () => {
+    if (!exportPayload) return;
+    const safeName =
+      exportPayload.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") ||
+      "category";
+    const blob = new Blob([exportPayload.json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${safeName}-words.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success("JSON file downloaded!");
+  };
+
   // Handle file upload (.json)
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -585,10 +659,10 @@ function WordBoxComponent() {
                     (w) => w.word.trim() && usedWordsSet.has(w.word.trim().toLowerCase()),
                   ).length;
                   return (
+                    <div key={c.id} className="flex items-stretch gap-2">
                     <button
-                      key={c.id}
                       onClick={() => handleSelectCategory(c.id)}
-                      className="flex items-center justify-between rounded-2xl bg-card p-5 card-shadow border border-border/60 hover:border-primary/30 hover:scale-[1.01] active:scale-[0.99] transition text-left group cursor-pointer"
+                      className="flex flex-1 items-center justify-between rounded-2xl bg-card p-5 card-shadow border border-border/60 hover:border-primary/30 hover:scale-[1.01] active:scale-[0.99] transition text-left group cursor-pointer"
                     >
                       <div className="flex items-center gap-4">
                         <span className="text-4xl bg-secondary rounded-2xl h-14 w-14 flex items-center justify-center shrink-0">
@@ -612,6 +686,15 @@ function WordBoxComponent() {
                         <Plus className="h-5 w-5" strokeWidth={2.5} />
                       </span>
                     </button>
+                    <button
+                      onClick={() => handleOpenExport(c.name, c.emoji, c.words)}
+                      className="shrink-0 rounded-2xl bg-card px-3 card-shadow border border-border/60 text-muted-foreground hover:text-primary hover:border-primary/30 transition active:scale-95 cursor-pointer flex items-center justify-center"
+                      title={`Export ${c.name} words as JSON`}
+                      aria-label={`Export ${c.name} words as JSON`}
+                    >
+                      <Download className="h-5 w-5" />
+                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -670,6 +753,14 @@ function WordBoxComponent() {
                   title="Bulk import words from JSON or file"
                 >
                   <Upload className="h-4 w-4" /> IMPORT JSON
+                </button>
+
+                <button
+                  onClick={handleExportCurrentEdits}
+                  className="rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-3.5 py-2.5 font-display text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer"
+                  title="Export this category's words as copyable JSON"
+                >
+                  <Download className="h-4 w-4" /> EXPORT JSON
                 </button>
 
                 <button
@@ -1066,6 +1157,92 @@ function WordBoxComponent() {
           </div>
         )}
       </div>
+
+      {/* ========================================================= */}
+      {/* EXPORT JSON MODAL                                        */}
+      {/* ========================================================= */}
+      {exportPayload && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl bg-card rounded-3xl border-2 border-border card-shadow p-6 overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-border">
+              <div className="flex items-center gap-3">
+                <span className="p-2.5 rounded-2xl bg-primary/10 text-primary">
+                  <FileJson className="h-6 w-6" />
+                </span>
+                <div>
+                  <h3 className="font-display text-xl font-extrabold text-foreground">
+                    Export Words as JSON
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {exportPayload.emoji} <strong className="text-foreground">{exportPayload.name}</strong>{" "}
+                    · {exportPayload.count} words
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setExportPayload(null)}
+                className="rounded-full p-2 hover:bg-secondary text-muted-foreground hover:text-foreground transition cursor-pointer"
+                aria-label="Close export dialog"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="py-4 space-y-3 overflow-y-auto flex-1 pr-1">
+              <div className="rounded-2xl bg-secondary/50 p-3.5 text-xs text-muted-foreground flex items-center gap-2.5 border border-border/60">
+                <Info className="h-4 w-4 shrink-0 text-muted-foreground/80" />
+                <span>
+                  Copy this JSON and send it to someone. They can paste it into the IMPORT JSON box
+                  of their app.
+                </span>
+              </div>
+
+              {exportPayload.note && (
+                <p className="text-[11px] text-pink font-bold">{exportPayload.note}</p>
+              )}
+
+              <textarea
+                value={exportPayload.json}
+                readOnly
+                rows={14}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full font-mono text-xs p-4 rounded-2xl bg-background border border-border/80 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition resize-none"
+                spellCheck={false}
+              />
+            </div>
+
+            {/* Modal Footer */}
+            <div className="pt-4 border-t border-border flex flex-wrap items-center justify-end gap-2">
+              <button
+                onClick={() => setExportPayload(null)}
+                className="rounded-xl px-4 py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                onClick={handleDownloadExport}
+                className="rounded-xl bg-secondary hover:bg-secondary/80 px-4 py-2.5 font-display text-xs font-extrabold text-foreground flex items-center gap-1.5 active:scale-95 transition cursor-pointer border border-border"
+              >
+                <Download className="h-4 w-4" /> DOWNLOAD .JSON
+              </button>
+              <button
+                onClick={() =>
+                  copyToClipboard(
+                    exportPayload.json,
+                    `${exportPayload.name} words JSON`,
+                  )
+                }
+                className="rounded-xl bg-yellow hover:bg-yellow/90 px-5 py-2.5 font-display text-xs font-extrabold text-foreground flex items-center gap-1.5 btn-3d active:scale-95 transition cursor-pointer"
+              >
+                <Copy className="h-4 w-4" /> COPY JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================= */}
       {/* BULK JSON IMPORT MODAL                                   */}
