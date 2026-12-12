@@ -22,7 +22,7 @@ import {
   FileJson,
 } from "lucide-react";
 import type { WordEntry } from "@/data/categories";
-import { getTempStorage, clearTempStorage } from "@/lib/temp-storage";
+import { getUsedWords, clearUsedWords } from "@/lib/temp-storage";
 
 export const Route = createFileRoute("/word-box")({
   component: WordBoxComponent,
@@ -214,17 +214,11 @@ function WordBoxComponent() {
 
   const selectedCategory = g.customCategories.find((c) => c.id === selectedCatId);
 
-  // Played words = temporary local storage (new games) + match history
+  // Played words = the permanent list the game uses to block repeats
   const usedWordsSet = useMemo(() => {
     void storageVersion;
-    const storage = getTempStorage();
-    const combined = new Set((storage.usedWords || []).map((w) => w.trim().toLowerCase()));
-    for (const entry of g.matchHistory) {
-      const normalized = entry.word?.trim().toLowerCase();
-      if (normalized) combined.add(normalized);
-    }
-    return combined;
-  }, [storageVersion, g.matchHistory]);
+    return new Set((getUsedWords() || []).map((w) => w.trim().toLowerCase()));
+  }, [storageVersion]);
 
   const usedInCurrentCount = useMemo(
     () =>
@@ -725,7 +719,7 @@ function WordBoxComponent() {
                         <button
                           type="button"
                           onClick={() => {
-                            clearTempStorage();
+                            clearUsedWords();
                             setStorageVersion((v) => v + 1);
                             toast.success("Played words reset!");
                           }}

@@ -2,21 +2,27 @@ import type { WordEntry } from "@/data/categories";
 
 export type TempStorageData = {
   timestamp: number;
-  usedWords: string[];
   imposterCounts: Record<string, number>;
   lastImposters: string[];
 };
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 const STORAGE_KEY = "sws_temp_storage";
+// Played words are kept forever (never expire) so a word never comes back
+// until the player clears it from the Word Box.
+const USED_WORDS_KEY = "sws_used_words";
 
 // In-memory fallback for server runtime (SSR / API routes)
 let inMemoryStorage: TempStorageData = {
   timestamp: Date.now(),
-  usedWords: [],
   imposterCounts: {},
   lastImposters: [],
 };
+let inMemoryUsedWords: string[] = [];
+
+function normalizeWord(word: string): string {
+  return word.trim().toLowerCase();
+}
 
 /**
  * Retrieves temporary storage data.
@@ -27,7 +33,6 @@ export function getTempStorage(): TempStorageData {
     if (Date.now() - inMemoryStorage.timestamp >= TWO_HOURS_MS) {
       inMemoryStorage = {
         timestamp: Date.now(),
-        usedWords: [],
         imposterCounts: {},
         lastImposters: [],
       };
@@ -50,7 +55,6 @@ export function getTempStorage(): TempStorageData {
   // If expired or missing, clear and initialize
   const fresh: TempStorageData = {
     timestamp: Date.now(),
-    usedWords: [],
     imposterCounts: {},
     lastImposters: [],
   };
@@ -65,7 +69,6 @@ export function getTempStorage(): TempStorageData {
 export function saveTempStorage(data: TempStorageData): void {
   if (!data.timestamp || Date.now() - data.timestamp >= TWO_HOURS_MS) {
     data.timestamp = Date.now();
-    data.usedWords = [];
     data.imposterCounts = {};
     data.lastImposters = [];
   }
@@ -83,12 +86,11 @@ export function saveTempStorage(data: TempStorageData): void {
 }
 
 /**
- * Manually clears local storage data.
+ * Manually clears temporary storage data.
  */
 export function clearTempStorage(): void {
   const fresh: TempStorageData = {
     timestamp: Date.now(),
-    usedWords: [],
     imposterCounts: {},
     lastImposters: [],
   };
@@ -104,32 +106,92 @@ export function clearTempStorage(): void {
 }
 
 /**
- * Picks a random word from the pool, excluding words used in previous games.
- * Marks the chosen word as used.
- * If all pool words are used, resets used words for those categories to prevent running out.
+ * Reads the permanent list of played words (case-insensitive, duplicates removed).
+ * This list never expires, so a played word does not come back after days.
  */
-export function selectAndMarkWord(pool: { entry: WordEntry; cat: string }[]): {
-  entry: WordEntry;
-  cat: string;
-} {
-  const storage = getTempStorage();
-  const usedSet = new Set(storage.usedWords || []);
+export function getUsedWords(): string[] {
+  if (typeof window === "undefined") return inMemoryUsedWords;
 
-  let unusedPool = pool.filter((item) => !usedSet.has(item.entry.word));
+  try {
+    const raw = localStorage.getItem(USED_WORDS_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((w): w is string => typeof w === "string");
+      }
+    }
 
-  // If all words in the pool have already been used once, reset history for these words
-  if (unusedPool.length === 0) {
-    const poolWords = new Set(pool.map((item) => item.entry.word));
-    storage.usedWords = (storage.usedWords || []).filter((w) => !poolWords.has(w));
-    unusedPool = pool;
+    // One-time migration: take the word list from the old temporary storage
+    const legacyRaw = localStorage.getItem(STORAGE_KEY);
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw) as { usedWords?: unknown };
+      if (Array.isArray(legacy.usedWords)) {
+        const migrated = legacy.usedWords.filter((w): w is string => typeof w === "string");
+        saveUsedWords(migrated);
+        return getUsedWords();
+      }
+    }
+
+    saveUsedWords([]);
+    return [];
+  } catch (e) {
+    console.error("Failed to read used words", e);
+    return inMemoryUsedWords;
   }
+}
+
+/**
+ * Stores the permanent played-words list.
+ */
+export function saveUsedWords(words: string[]): void {
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const word of words) {
+    const key = normalizeWord(word);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(word.trim());
+  }
+
+  inMemoryUsedWords = unique;
+
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(USED_WORDS_KEY, JSON.stringify(unique));
+  } catch (e) {
+    console.error("Failed to write used words", e);
+  }
+}
+
+/**
+ * Marks one word as played, forever.
+ */
+export function markWordUsed(word: string): void {
+  saveUsedWords([...getUsedWords(), word]);
+}
+
+/**
+ * Clears the played-words list, so all words can be used again.
+ */
+export function clearUsedWords(): void {
+  saveUsedWords([]);
+}
+
+/**
+ * Picks a random word from the pool, excluding every word played before.
+ * Marks the chosen word as played.
+ * Returns null when every word in the pool is already played, so no word repeats.
+ */
+export function selectAndMarkWord(
+  pool: { entry: WordEntry; cat: string }[],
+): { entry: WordEntry; cat: string } | null {
+  const usedSet = new Set(getUsedWords().map(normalizeWord));
+  const unusedPool = pool.filter((item) => !usedSet.has(normalizeWord(item.entry.word)));
+
+  if (unusedPool.length === 0) return null;
 
   const chosen = unusedPool[Math.floor(Math.random() * unusedPool.length)];
-
-  if (!storage.usedWords.includes(chosen.entry.word)) {
-    storage.usedWords.push(chosen.entry.word);
-  }
-  saveTempStorage(storage);
+  markWordUsed(chosen.entry.word);
 
   return chosen;
 }

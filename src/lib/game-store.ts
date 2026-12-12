@@ -4,6 +4,7 @@ import { CATEGORIES, type WordEntry, type Category } from "@/data/categories";
 import { selectAndMarkWord, selectImposters } from "@/lib/temp-storage";
 import { type SpecialRole, assignSpecialRoles, SPECIAL_ROLES_INFO } from "@/lib/special-roles";
 import { dispatchSecretNotification } from "@/lib/secret-notify-client";
+import { toast } from "sonner";
 
 let lastNotifiedRoundId: string | null = null;
 
@@ -849,6 +850,12 @@ export const useGame = create<GameState>()(
         }
         if (pool.length === 0) return;
         const chosen = selectAndMarkWord(pool);
+        if (!chosen) {
+          toast.error(
+            "All words in the selected categories are already played. Add new words, or press Reset Played in the Word Box.",
+          );
+          return;
+        }
         const word = chosen.entry.word;
         const clues = chosen.entry.clues;
 

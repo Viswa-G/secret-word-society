@@ -315,6 +315,8 @@ export function startGame(roomId: string, hostId: string) {
   if (pool.length === 0) return;
 
   const chosen = selectAndMarkWord(pool);
+  // Never repeat a word: stop here when every word was already played.
+  if (!chosen) return;
   const word = chosen.entry.word;
   const clueHints = chosen.entry.clues;
 
